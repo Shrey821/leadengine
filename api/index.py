@@ -18,6 +18,15 @@ if not TMP_DB.exists() and SEED_DB.exists():
 
 os.environ.setdefault("LEADENGINE_DB", str(TMP_DB))
 
+SECRETS_DIR = Path("/tmp/.leadengine")
+SECRETS_DIR.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("LEADENGINE_SECRETS_DIR", str(SECRETS_DIR))
+
+if os.getenv("GMAIL_CLIENT_SECRET_JSON"):
+    (SECRETS_DIR / "gmail_client_secret.json").write_text(os.environ["GMAIL_CLIENT_SECRET_JSON"], encoding="utf-8")
+if os.getenv("GMAIL_TOKEN_JSON"):
+    (SECRETS_DIR / "gmail_token.json").write_text(os.environ["GMAIL_TOKEN_JSON"], encoding="utf-8")
+
 from leadengine import config, db  # noqa: E402
 from leadengine.web import create_app  # noqa: E402
 
