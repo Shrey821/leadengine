@@ -184,3 +184,8 @@ def capture(send_id: int, log=print) -> dict | None:
     if s["send_mode"] == "manual":
         propose_rules(log=log)
     return d
+
+
+from .. import costs as _costs  # noqa: E402
+summarize_edit = _costs.tagged("learning from edits")(summarize_edit)
+propose_rules = _costs.tagged("learning from edits")(propose_rules)

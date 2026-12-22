@@ -582,3 +582,19 @@ def health() -> list[dict]:
                                                       (_iso(now - timedelta(days=1)),)).fetchone()[0])
         out.append(item)
     return out
+
+
+def _metered(fn):
+    """Attribute the tokens of every model call made for a flow to that flow (costs.py)."""
+    from functools import wraps
+
+    from .. import costs
+
+    @wraps(fn)
+    def inner(prompt_name, *a, flow_id=None, **kw):
+        with costs.tag("reply agent", op=prompt_name, flow_id=flow_id):
+            return fn(prompt_name, *a, flow_id=flow_id, **kw)
+    return inner
+
+
+llm_json = _metered(llm_json)

@@ -34,8 +34,7 @@ def remote_allowed() -> bool:
     if core.DEMO:
         return False
     try:
-        db_path = core.DB_PATH.resolve()
-        return db_path in (dataset.REAL_DB.resolve(), dataset.DUMMY_DB.resolve())
+        return dataset.is_real_db() or core.DB_PATH.resolve() == dataset.DUMMY_DB.resolve()
     except OSError:
         return False
 

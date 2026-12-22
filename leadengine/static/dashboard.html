@@ -221,7 +221,7 @@
     .grid2 { grid-template-columns: 1fr; } nav { display: none; } .prog { grid-column: 2; text-align: left; }
   }
 </style>
-<link rel="stylesheet" href="/static/flow.css?v=55">
+<link rel="stylesheet" href="/static/flow.css?v=56">
 </head>
 <body>
 <div class="bar"><div class="bar-in">
@@ -231,6 +231,7 @@
     <button data-v="pipeline">Pipeline<span class="fl-badge"></span></button>
     <button data-v="calendar">Calendar<span class="fl-badge"></span></button>
     <button data-v="all">Companies</button>
+    <button data-v="costs">Costs</button>
     <div class="more"><button data-more>More<span class="fl-badge"></span> ▾</button>
       <div class="menu" id="moreMenu" hidden>
         <button data-v="review">Review queue<span class="fl-badge"></span></button>
@@ -291,6 +292,13 @@
       <a class="btn" href="/api/export/companies.csv" style="align-self:center">Export CSV</a>
     </div>
     <div id="all"></div>
+  </section>
+
+  <section id="v-costs" hidden>
+    <h1>Costs</h1>
+    <div class="sub">What running the engine costs: every paid API call, the fixed monthly bills, and what caching and filtering saved.</div>
+    <div class="funnel" id="costKpis"></div>
+    <div id="costs"></div>
   </section>
 
   <section id="v-runs" hidden>
@@ -465,12 +473,76 @@ async function renderRubric() {
     </div></div>`;
 }
 
+const usd = v => v == null ? "—" : v === 0 ? "$0" : Math.abs(v) < 0.01 ? "$" + v.toFixed(4) : "$" + v.toFixed(2);
+const SVC = {serper: "Serper (Google search)", hunter: "Hunter.io (people & emails)"};
+async function renderCosts() {
+  $("#costs").innerHTML = `<div class="small muted">Loading…</div>`;
+  let d; try { d = await api("/api/costs"); } catch (e) { $("#costs").innerHTML = `<div class="notice alert">${esc(e.message)}</div>`; return; }
+  const P = d.prices, T = d.totals, U = d.unit_costs, Sv = d.savings, C = d.counts, H = d.hunter_account;
+  const svcName = s => s === "llm" ? `LLM (${esc(P.llm_model)})` : esc(SVC[s] || s);
+  $("#costKpis").innerHTML = [
+    [usd(T.month_total), "this month, all in"], [usd(T.month_variable), "API spend this month"], [usd(T.fixed_month), "fixed a month (hosting + database)"],
+    [usd(U.per_icp_lead), "per ICP-fit lead"], [usd(U.per_booked_call), "per booked call"], [usd(Sv.total), "saved by caching and filtering"],
+  ].map(([n, l]) => `<span><b class="num">${n}</b>${l}</span>`).join("");
+  const unmeteredQ = d.unmetered_runs.reduce((a, r) => a + r.serper_queries, 0);
+  const svcRows = ["llm", "serper", "hunter"].map(s => {
+    const r = d.by_service.find(x => x.service === s) || {calls: 0, cached_calls: 0, units: 0, cost: 0, saved: 0, tokens_in: 0, tokens_out: 0};
+    const extra = s === "serper" && unmeteredQ ? ` <span class="faint">+ ${unmeteredQ} before metering</span>` : "";
+    const detail = s === "llm" ? `${(r.tokens_in || 0).toLocaleString()} in · ${(r.tokens_out || 0).toLocaleString()} out tokens`
+      : s === "hunter" ? `${(+r.units || 0).toFixed(1)} credits${r.cached_calls ? ` · ${r.cached_calls} answered from cache` : ""}`
+      : `${(r.calls || 0)} quer${r.calls === 1 ? "y" : "ies"}`;
+    const cost = (+r.cost || 0) + (s === "serper" ? d.unmetered_runs.reduce((a, x) => a + x.serper_cost, 0) : 0);
+    return `<tr><td><b style="font-weight:550">${svcName(s)}</b><div class="small muted">${detail}</div></td>
+      <td class="num">${(r.calls || 0) - (r.cached_calls || 0)}${extra}</td><td class="num">${usd(cost)}</td><td class="num">${usd(+r.saved || 0)}</td></tr>`;
+  }).join("");
+  const stages = {};
+  d.by_stage.forEach(r => { stages[r.stage] = stages[r.stage] || {cost: 0, calls: 0, parts: []}; stages[r.stage].cost += +r.cost || 0; stages[r.stage].calls += r.calls; stages[r.stage].parts.push(`${r.calls} ${r.service}`); });
+  const stageRows = Object.entries(stages).sort((a, b) => b[1].cost - a[1].cost).map(([k, v]) =>
+    `<tr><td>${esc(k)}<div class="small muted">${esc(v.parts.join(" · "))}</div></td><td class="num">${usd(v.cost)}</td></tr>`).join("")
+    || `<tr><td colspan="2" class="muted small">Nothing metered yet. The next run, draft or reply will show up here.</td></tr>`;
+  const serperUsed = (d.by_service.find(x => x.service === "serper")?.calls || 0) + unmeteredQ;
+  const save = [
+    [`Free filter before paid research`, `${Sv.candidates} companies in the news, only ${Sv.researched} researched. The Stage 1 filter reads headlines once, so search, Hunter and page reads are only spent on companies that can qualify.`, Sv.funnel],
+    [`Hunter answers cached for 90 days`, `A company looked up before costs no credit and no wait.`, Sv.hunter_cache],
+    [`Model answers cached`, `${Sv.llm_cache_hits} reply-agent calls answered from the cache instead of the model.`, Sv.llm_cache],
+    [`Per-lead daily AI limit`, `${Sv.llm_blocked_by_budget} calls stopped by the limit, so one long thread can't run up the bill.`, null],
+    [`Hidden reasoning switched off`, `The model's thinking mode is disabled for extraction, which avoids thousands of unseen tokens per call.`, null],
+    [`Pattern-guessed emails when Hunter has nothing`, `The company's email pattern fills gaps instead of extra paid lookups.`, null],
+  ].map(([h, p, v]) => `<div class="ritem"><div><b>${esc(h)}</b><p>${esc(p)}</p></div><div class="pts num">${v == null ? "" : usd(v)}</div></div>`).join("");
+  const tiers = `<ul class="plain">
+      <li>Serper: ${serperUsed.toLocaleString()} of ${P.serper_free.toLocaleString()} free queries used${serperUsed < P.serper_free ? ", so search has cost nothing so far" : ""}.</li>
+      <li>Hunter.io: ${H ? `${esc(H.plan || "")} plan, ${H.credits_used ?? "?"} of ${H.credits_available ?? "?"} credits used this month${H.reset_date ? `, resets ${esc(H.reset_date)}` : ""}` : `${P.hunter_free_month} free credits a month`}.</li>
+      <li>Neon database: ${P.database_month ? usd(P.database_month) + " a month" : "free tier"}.</li></ul>
+      <div class="small muted" style="margin-top:8px">Spend above is priced at list rates, even while a free tier covers it, so you can see what the same volume would cost on a paid plan.</div>`;
+  const free = d.free.map(f => `<tr><td>${esc(f.service)}<div class="small muted">${esc(f.use)}</div></td><td class="num">${f.count == null ? "—" : f.count + " " + esc(f.unit)}</td><td class="num">$0</td></tr>`).join("");
+  const unit = [["Researched company", U.per_company_researched], ["ICP-fit lead", U.per_icp_lead], ["Email sent", U.per_email_sent], ["Booked call", U.per_booked_call]]
+    .map(([k, v]) => `<tr><td>${k}</td><td class="num">${usd(v)}</td></tr>`).join("");
+  const before = d.unmetered_runs.length ? `<div class="notice" style="margin-top:20px">Run${d.unmetered_runs.length > 1 ? "s" : ""} ${d.unmetered_runs.map(r => "#" + r.run_id).join(", ")} happened before metering started.
+      Their Serper queries are counted from the run log (${unmeteredQ}); their LLM tokens were not recorded, so LLM spend starts ${d.metered_since ? "on " + day(d.metered_since) : "with the next run"}.</div>` : "";
+  $("#costs").innerHTML = `${before}
+    <div class="grid2" style="margin-top:20px">
+      <div style="display:grid;gap:20px;align-content:start">
+        <table><thead><tr><th>Paid API</th><th>Calls</th><th>Spend</th><th>Saved by cache</th></tr></thead><tbody>${svcRows}</tbody></table>
+        <table><thead><tr><th>Where the spend goes</th><th>Spend</th></tr></thead><tbody>${stageRows}</tbody></table>
+        <table><thead><tr><th>Cost per result (API spend)</th><th>Cost</th></tr></thead><tbody>${unit}</tbody></table>
+        <table><thead><tr><th>Free services</th><th>Used</th><th>Cost</th></tr></thead><tbody>${free}
+          <tr><td>Hosting<div class="small muted">Railway, fixed</div></td><td></td><td class="num">${usd(P.hosting_month)}/mo</td></tr></tbody></table>
+      </div>
+      <div style="display:grid;gap:20px;align-content:start">
+        <div class="card"><h3>How the engine keeps costs down</h3>${save}</div>
+        <div class="card"><h3>Free tiers</h3>${tiers}</div>
+        <div class="card"><h3>Prices used</h3><div class="small muted">LLM ${usd(P.llm_input_per_m)} / ${usd(P.llm_output_per_m)} per million input / output tokens ·
+          Serper ${usd(P.serper_per_query)} a query · Hunter ${usd(P.hunter_per_credit)} a credit (domain search 1, finder 1, verifier 0.5) ·
+          hosting ${usd(P.hosting_month)} a month. List-price estimates: edit <code>costs.env</code> to match your bills.</div></div>
+      </div></div>`;
+}
+
 function quotes(list) {
   return (list || []).map(e => `<p class="quote">“${esc(e.text)}”${e.url ? `<a target="_blank" rel="noopener" href="${url(e.url)}">${esc(host(e.url))}</a>` : ""}</p>`).join("");
 }
 const LABELS = {compliance_hiring: "Hiring for compliance / GRC", jd_compliance: "Job posts mention an audit", compliance_gap: "Compliance gap",
   security_hiring: "Hiring security / IT", enterprise_focus: "Sells to enterprise", enterprise_sales_hiring: "Hiring enterprise sales",
-  regulated_data: "Handles regulated data", funding_stage: "Series A–C", b2b_software: "B2B software", company_size: "20–500 employees"};
+  regulated_data: "Handles regulated data", funding_stage: "Series A–C", b2b_software: "B2B software", company_size: "1–1,000 employees"};
 const EV = {compliance_gap: "compliance"};
 
 async function loadHunter(id) {
@@ -803,6 +875,7 @@ function showView(v) {
   if (v === "rubric") renderRubric();
   if (v === "learning") renderLearning();
   if (v === "top") renderTop();
+  if (v === "costs") renderCosts();
   if (window.FlowUI) FlowUI.show(v);
   window.scrollTo(0, 0);
 }
@@ -825,6 +898,6 @@ setInterval(async () => {
 // replies are checked by the server every minute; keep the Progress tab current without clicking
 setInterval(() => { if (!document.hidden && !$("#v-progress").hidden) load(); }, 60000);
 </script>
-<script src="/static/flow.js?v=55"></script>
+<script src="/static/flow.js?v=56"></script>
 </body>
 </html>

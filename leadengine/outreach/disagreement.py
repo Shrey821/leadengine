@@ -193,3 +193,7 @@ def trend(rows: list[dict], window: int = 5) -> dict:
     direction = "falling" if last < first - 2 else "rising" if last > first + 2 else "flat"
     return {"n": len(scores), "rolling": rolling, "first": round(first, 1), "last": round(last, 1),
             "direction": direction}
+
+
+from .. import costs as _costs  # noqa: E402
+llm_judge = _costs.tagged("learning from edits")(llm_judge)

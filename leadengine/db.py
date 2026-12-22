@@ -1,4 +1,5 @@
-"""SQLite storage: runs, discovery candidates, companies, fetched pages."""
+"""Storage: runs, discovery candidates, companies, fetched pages. SQLite by default; Postgres (Neon) for the
+real dataset when LEADENGINE_DATABASE_URL is set (see pg.py)."""
 from __future__ import annotations
 
 import json
@@ -126,7 +127,20 @@ class _Conn(sqlite3.Connection):
             self.close()
 
 
-def connect() -> sqlite3.Connection:
+def using_postgres() -> bool:
+    """True only for the real dataset: a database URL is configured and nobody redirected DB_PATH to a
+    SQLite file (dummy, demo, simulations, tests)."""
+    return bool(config.DATABASE_URL) and config.DB_PATH == config.DEFAULT_DB_PATH
+
+
+# What callers catch for "the database is unavailable/unreadable", on either backend.
+from . import pg as _pg  # noqa: E402
+DatabaseError = (sqlite3.Error, _pg.Error)
+
+
+def connect():
+    if using_postgres():
+        return _pg.connect(config.DATABASE_URL)
     config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(config.DB_PATH, check_same_thread=False, timeout=30, factory=_Conn)
     conn.row_factory = sqlite3.Row
@@ -260,7 +274,7 @@ def set_ranks(run_id: int, ranked_ids: list[int]) -> None:
 def list_companies() -> list[dict]:
     with connect() as c:
         rows = c.execute("SELECT * FROM companies ORDER BY run_id DESC, (rank IS NULL), rank, "
-                         "(score IS NULL), score DESC").fetchall()
+                         "(score IS NULL), score DESC, id").fetchall()
         prim = {r["company_id"]: dict(r) for r in c.execute("SELECT * FROM contacts WHERE is_primary=1")}
     out = []
     for r in rows:

@@ -666,3 +666,53 @@ person (it never guesses which one).
 ## D105 — Leads view combines all runs
 
 The top card listed only the latest run's ranked companies, so after run #2 only Defendify showed although run #1 (18 Dec) had six ICP-fit leads in the same `data/leads.db`. The card now lists every ranked ICP-fit company from every run in the database, newest copy per name, sorted by score; leads from an older run carry "run #N, date" next to the funding stage, and the funnel sums all runs. Numbering is the position in this combined list; the company panel shows the original "#rank in run #N". Front-end only (`dashboard.html`, cache `?v=55`); no data was copied or changed.
+
+## D106 — Postgres (Neon) backend for the REAL dataset; SQLite stays for everything else
+
+Why: the dashboard has to show the real database from a hosted site, and a SQLite file does not persist there.
+What was done (not deployed; a deploy only happens when asked):
+- `leadengine/pg.py` wraps psycopg behind the same `db.connect()` surface the engine already uses, translating
+  the SQLite-flavoured SQL on the way through (`?` placeholders, `INSERT OR IGNORE/REPLACE`, `lastrowid`,
+  `PRAGMA table_info`, `IS ?`, `BEGIN IMMEDIATE`, INTEGER/REAL/AUTOINCREMENT in the schema). No query in the
+  engine was rewritten. `BEGIN IMMEDIATE` becomes `BEGIN` plus a transaction-level advisory lock, so every
+  "claim" / revision check still serializes like SQLite's single writer did.
+- Postgres is used only when `LEADENGINE_DATABASE_URL` is set AND `DB_PATH` is still the default real path
+  (`db.using_postgres()`). The dummy dataset, `demo`, `learn-sim`, `flow demo` and all tests point `DB_PATH` at a
+  SQLite file, so they never reach Postgres and the real/dummy separation (D-earlier) is unchanged.
+  `dataset.is_real_db()` treats Postgres as the real database for the CRM and calendar guards; `mark_dummy`
+  refuses it.
+- `python -m leadengine pg-migrate [--replace]` copies `data/leads.db` (opened read-only) into Postgres with ids
+  kept, moves the id sequences, and fails if any table's row count differs. It refuses a dummy source.
+  Run on 2026-12-22: 537 rows, 35 tables, all counts match. `data/leads.db` was not changed.
+- Checked: all 85 GET endpoints return the same JSON from SQLite (a copy of leads.db) and from Postgres, apart
+  from the live `now` clocks; the `/api/companies` list gained an `id` tiebreaker so equal scores keep a
+  stable order. `python -m tests.pg_runner` runs the unittest suite on Postgres (one schema per temp database).
+- The connection string is in `.env.neon` (git-ignored), never in `.env`, the repo or the database. The Neon
+  project is `leadengine` (separate from the existing `my-first-project`).
+Not done yet: the 8 AM scheduler and the flow tick still run as threads inside `serve`; they need cron
+endpoints before a serverless deploy. The Gmail client-secret and token files still live in `~/.leadengine/`.
+
+## D107 — Company size relaxed to 1–1,000 employees; Costs tab
+
+**Size.** `company_size` (6 points) now gives full points to any company with 1–1,000 employees, and 0 above 1,000. Before, 20–500 got 6, 501–1,000 got 3 and under 20 got 2. "Unknown but 5+ open roles" still gets 4. Size was never a filter, only points.
+- Stored scores are not recomputed. On today's data only Converge (11–50 employees) would move, from 79 to 83.
+- New runs use the new rule.
+- Updated in `rubric.py`, the dashboard labels, `README.md` and `BLUEPRINT.md`.
+
+**Costs tab.** The new module `leadengine/costs.py` keeps an `api_usage` ledger with one row per paid network call.
+- **LLM calls:** token counts come from the response's `usage` block. They're metered by a hook on `ai.py`'s HTTP client, installed from outside, so `ai.py` itself is unchanged.
+- **Serper:** every query actually sent.
+- **Hunter.io:** credits per call (domain search 1, finder 1, verifier 0.5). Cache hits are recorded as money saved.
+- **Attribution:** each call is tagged with what it was for: discovery (inside a run), reply agent (per flow), first-email drafting, or learning from edits.
+
+`GET /api/costs` and the **Costs** tab show:
+- this month's total (API spend plus fixed hosting and database);
+- spend by service and by stage;
+- cost per researched company, ICP-fit lead, email sent and booked call;
+- savings: the free Stage 1 filter, the Hunter cache, the model-answer cache and the per-lead daily AI limit;
+- free-tier usage, including live Hunter credits through the free `/account` call;
+- the free services used.
+
+Prices are list-price estimates in the new `costs.env` file (no secrets, documented there).
+
+Runs before metering (#1 and #2) only have their Serper query counts (from run stats). Their LLM tokens were never recorded. The demo sandbox records nothing.

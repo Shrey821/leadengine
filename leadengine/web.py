@@ -115,6 +115,16 @@ def create_app(with_scheduler: bool = True, with_flow: bool | None = None) -> Fa
                 "poc": rubric.POC_RUBRIC_TEXT, "min_icp_score": config.MIN_ICP_SCORE,
                 "stage1": "Series A–C · B2B software/SaaS · not a compliance-automation vendor · not seen before"}
 
+    @app.get("/api/costs")
+    def get_costs():
+        from . import costs
+        out = costs.summary()
+        try:
+            out["hunter_account"] = contacts.hunter_account()   # the /account call is free (no credit)
+        except Exception:  # noqa: BLE001
+            out["hunter_account"] = None
+        return out
+
     @app.get("/api/companies")
     def companies():
         return db.list_companies()

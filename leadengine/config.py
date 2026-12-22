@@ -35,7 +35,11 @@ HUNTER_VERIFY = _flag("HUNTER_VERIFY", "1")   # verify the chosen POC email (1 e
 DEALROOM_API_KEY = os.getenv("DEALROOM_API_KEY", "").strip()   # optional, see sources.py
 
 # --- Run settings -----------------------------------------------------------
-DB_PATH = Path(os.getenv("LEADENGINE_DB", ROOT / "data" / "leads.db"))
+DEFAULT_DB_PATH = ROOT / "data" / "leads.db"
+DB_PATH = Path(os.getenv("LEADENGINE_DB", DEFAULT_DB_PATH))
+# Postgres (Neon) for the REAL dataset, used only while DB_PATH is still the default real path, so the dummy
+# dataset, the offline demo, simulations and tests (which all point DB_PATH at a SQLite file) never touch it.
+DATABASE_URL = os.getenv("LEADENGINE_DATABASE_URL", "").strip()
 # The diagram shortlists 10, but some of those get dropped in the loop. Researching 20 leaves
 # enough ICP-fit companies to fill a top 10. Set SHORTLIST_SIZE=10 to match the diagram exactly.
 SHORTLIST_SIZE = int(os.getenv("SHORTLIST_SIZE", "20"))        # companies researched per run

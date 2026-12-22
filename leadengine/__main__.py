@@ -5,6 +5,7 @@
   python -m leadengine serve        dashboard at http://127.0.0.1:8000 + weekday 8 AM scheduler (REAL data: data/leads.db)
   python -m leadengine serve --dummy  dashboard on the DUMMY dataset (data/dummy.db): no live runs; replies checked automatically
   python -m leadengine schedule     scheduler only, no dashboard
+  python -m leadengine pg-migrate [--replace]   copy data/leads.db into Postgres (Neon): LEADENGINE_DATABASE_URL, or .env.neon
   python -m leadengine gmail-auth   connect your Gmail mailbox for sending (one-time browser sign-in)
   python -m leadengine check-replies  ask the email provider about replies and bounces now
   python -m leadengine learn-sim    offline learning simulation on dummy companies (disagreement over time)
@@ -42,6 +43,9 @@ def main() -> None:
     s.add_argument("--no-schedule", action="store_true", help="dashboard only, no 8 AM runs")
     s.add_argument("--dummy", action="store_true", help="open the dummy test dataset (data/dummy.db) instead of real data")
     sub.add_parser("schedule", help="scheduler only")
+    pm = sub.add_parser("pg-migrate", help="copy the real data (data/leads.db) into Postgres/Neon")
+    pm.add_argument("--source", default=None, help="SQLite file to read (default data/leads.db)")
+    pm.add_argument("--replace", action="store_true", help="clear the Postgres tables first")
     sub.add_parser("gmail-auth", help="connect Gmail for sending (opens a browser)")
     sub.add_parser("check-replies", help="check the email provider for replies and bounces")
     ls = sub.add_parser("learn-sim", help="offline simulation: does the disagreement score fall as emails are sent?")
@@ -96,7 +100,8 @@ def main() -> None:
             sys.exit(1)
         config.DB_PATH = dataset.DUMMY_DB
     db.init()
-    print(f"Data: {dataset.name().upper()} · {config.DB_PATH}", flush=True)
+    where = "Postgres (Neon)" if db.using_postgres() else config.DB_PATH
+    print(f"Data: {dataset.name().upper()} · {where}", flush=True)
     if args.cmd == "run":
         db.mark_stale_runs_failed()
         run_id = pipeline.run_daily(trigger="cli")
@@ -105,6 +110,18 @@ def main() -> None:
         print(f"Run #{run_id} finished. Open the dashboard with: python -m leadengine serve")
     elif args.cmd == "serve":
         _serve(args.host, args.port, with_scheduler=not (args.no_schedule or args.dummy), with_flow=True)
+    elif args.cmd == "pg-migrate":
+        from dotenv import load_dotenv
+        from . import pgmigrate
+        if not config.DATABASE_URL:      # explicit command: read the opt-in file kept out of git
+            load_dotenv(config.ROOT / ".env.neon")
+            import os
+            config.DATABASE_URL = os.getenv("LEADENGINE_DATABASE_URL", "").strip()
+        try:
+            pgmigrate.migrate(args.source, replace=args.replace)
+        except Exception as e:  # noqa: BLE001
+            print(f"pg-migrate failed: {type(e).__name__}: {e}")
+            sys.exit(1)
     elif args.cmd == "gmail-auth":
         from .outreach.senders import SendError, gmail
         try:

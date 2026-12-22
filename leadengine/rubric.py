@@ -84,8 +84,8 @@ RUBRIC = [
          "how": "From the funding news. Rounds outside A–C never reach scoring."},
         {"key": "b2b_software", "points": 6, "label": "B2B software",
          "how": "Sells software/SaaS/APIs to businesses (site copy, G2 listing)."},
-        {"key": "company_size", "points": 6, "label": "20–500 employees",
-         "how": "From Wellfound/LinkedIn. 20–500 = 6 · 501–1,000 = 3 · under 20 = 2 · unknown but 5+ open roles = 4."},
+        {"key": "company_size", "points": 6, "label": "1–1,000 employees",
+         "how": "From Wellfound/LinkedIn. 1–1,000 = 6 · over 1,000 = 0 · unknown but 5+ open roles = 4."},
     ]},
 ]
 WEIGHTS = {i["key"]: i["points"] for g in RUBRIC for i in g["items"]}
@@ -167,7 +167,7 @@ def score(ev: dict) -> dict:
     size = ev["company_size"]
     lo = size.get("min")
     if lo is not None:
-        pts = 6 if 20 <= lo <= 500 else (3 if lo <= 1000 else 0) if lo >= 20 else 2
+        pts = 6 if 1 <= lo <= 1000 else 0
         b["company_size"] = _row(pts, W["company_size"], size.get("value") or f"{lo}+", True)
     elif (ev.get("_open_roles") or 0) >= 5:
         b["company_size"] = _row(4, W["company_size"], f"unknown; {ev['_open_roles']} open roles", True)

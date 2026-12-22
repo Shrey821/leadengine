@@ -370,7 +370,7 @@ JD_COMPLIANCE    SOC 2 | ISO 27001 | ISO 42001 | HIPAA | PCI DSS | GDPR | FedRAM
 | Regulated data | `regulated_data` | 10 | Any regulated area |
 | Firmographics | `funding_stage` | 10 | Series A–C |
 | | `b2b_software` | 6 | B2B software |
-| | `company_size` | 6 | 20–500: 6 · 501–1,000: 3 · <20: 2 · unknown but ≥5 open roles: 4 |
+| | `company_size` | 6 | 1–1,000: 6 · over 1,000: 0 · unknown but ≥5 open roles: 4 |
 
 - **Tiers:** Hot ≥ 70, Warm ≥ 50, Cold below that.
 - **Confidence** = share of rubric rows whose value is known.

@@ -95,7 +95,9 @@ def _hunter(path: str, log=print, **params) -> dict | None:
         return None
     from . import db
     cache_key = f"hunter:{path}:" + "&".join(f"{k}={v}" for k, v in sorted(params.items()))
+    from . import costs
     if (hit := db.cache_get(cache_key, max_age_days=90)) is not None:
+        costs.hunter_call(path, cached=True)
         return hit   # looked up before (verifier included, D102): costs no credit and no wait
     r = get(f"{HUNTER}/{path}", params={**params, "api_key": config.HUNTER_API_KEY})
     if r is None:
@@ -116,6 +118,7 @@ def _hunter(path: str, log=print, **params) -> dict | None:
         return None
     if data is not None:
         db.cache_put(cache_key, data)
+        costs.hunter_call(path, cached=False)
     return data
 
 

@@ -30,6 +30,8 @@ def search(query: str, num: int = 10, allow_fallback: bool = False) -> list[dict
         r = post(SERPER_URL, {"q": query, "num": num}, headers={"X-API-KEY": config.SERPER_API_KEY}, timeout=20)
         if r is not None and r.status_code == 200:
             queries_used += 1
+            from . import costs
+            costs.serper_query()
             results = [{"title": o.get("title", ""), "link": o.get("link", ""), "snippet": o.get("snippet", "")}
                        for o in r.json().get("organic", [])]
     if results is None and allow_fallback:

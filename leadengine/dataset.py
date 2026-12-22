@@ -32,7 +32,7 @@ def is_dummy() -> bool:
         with db.connect() as c:
             r = c.execute("SELECT value FROM settings WHERE key='dataset'").fetchone()
         return bool(r) and json.loads(r[0]) == "dummy"
-    except sqlite3.Error:
+    except db.DatabaseError:
         return False
 
 
@@ -40,8 +40,13 @@ def name() -> str:
     return "demo" if config.DEMO else "dummy" if is_dummy() else "real"
 
 
+def is_real_db() -> bool:
+    """The real dataset: Postgres (when configured) or data/leads.db."""
+    return db.using_postgres() or Path(config.DB_PATH).resolve() == REAL_DB.resolve()
+
+
 def mark_dummy() -> None:
-    if Path(config.DB_PATH).resolve() == REAL_DB.resolve():
+    if is_real_db():
         raise DummyDataError("refusing to mark the real database (data/leads.db) as dummy")
     from .outreach import store
     store.set_setting("dataset", "dummy")

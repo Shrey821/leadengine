@@ -55,7 +55,7 @@ def demo_real_calendar() -> bool:
     try:
         from ... import dataset
         db_path = main_config.DB_PATH.resolve()
-        if db_path == dataset.REAL_DB.resolve():
+        if dataset.is_real_db():
             return True
         return bool(getattr(flow_config, "DEMO_REAL_CALENDAR", False)) and db_path == dataset.DUMMY_DB.resolve() \
             and dataset.is_dummy()

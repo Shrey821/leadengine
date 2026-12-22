@@ -241,3 +241,7 @@ def draft_for_top(run_id: int | None, log=print) -> list[int]:
             (f" · HELD: {d['held_reason'][:90]}" if d["held_reason"] else " · all claims backed by evidence"))
         created.append(did)
     return created
+
+
+from .. import costs as _costs  # noqa: E402
+generate = _costs.tagged("first-email drafting")(generate)

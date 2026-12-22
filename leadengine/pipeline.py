@@ -6,7 +6,7 @@ import threading
 import traceback
 from datetime import datetime
 
-from . import ai, config, contacts, db, discovery, rubric, search, sources
+from . import ai, config, contacts, costs, db, discovery, rubric, search, sources
 from .fetch import domain_of
 from .scraper import investigate
 
@@ -41,11 +41,14 @@ def run_daily(trigger: str = "manual") -> int | None:
                  "flagged": 0, "dropped": 0, "error": 0, "icp_fit": 0, "with_email": 0, "search_queries": 0,
                  "drafted": 0, "auto_sent": 0}
         try:
+            costs.current_run = run_id
             _run(run_id, log, stats)
             db.finish_run(run_id, "done", stats)
         except Exception as e:
             log(f"RUN FAILED: {e}\n{traceback.format_exc()}")
             db.finish_run(run_id, "failed", stats)
+        finally:
+            costs.current_run = None
         return run_id
     finally:
         _run_lock.release()
