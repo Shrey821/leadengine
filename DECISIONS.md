@@ -662,3 +662,7 @@ Fixes from it:
 Expected behaviour confirmed: a time inside MY_WINDOWS (3pm-10pm IST) is booked as asked; a time in the
 1-3pm break or after 10pm gets the nearest free times instead; a bare "Okay" to three options goes to a
 person (it never guesses which one).
+
+## D105 — Leads view combines all runs
+
+The top card listed only the latest run's ranked companies, so after run #2 only Defendify showed although run #1 (18 Dec) had six ICP-fit leads in the same `data/leads.db`. The card now lists every ranked ICP-fit company from every run in the database, newest copy per name, sorted by score; leads from an older run carry "run #N, date" next to the funding stage, and the funnel sums all runs. Numbering is the position in this combined list; the company panel shows the original "#rank in run #N". Front-end only (`dashboard.html`, cache `?v=55`); no data was copied or changed.

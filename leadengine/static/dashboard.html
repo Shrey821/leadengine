@@ -221,7 +221,7 @@
     .grid2 { grid-template-columns: 1fr; } nav { display: none; } .prog { grid-column: 2; text-align: left; }
   }
 </style>
-<link rel="stylesheet" href="/static/flow.css?v=54">
+<link rel="stylesheet" href="/static/flow.css?v=55">
 </head>
 <body>
 <div class="bar"><div class="bar-in">
@@ -364,11 +364,18 @@ function latestRun() { return companies.reduce((m, c) => Math.max(m, c.run_id ||
 
 function renderTop() {
   const rid = latestRun(), run = runs.find(r => r.id === rid) || runs[0];
-  const top = companies.filter(c => c.run_id === rid && c.rank).sort((a, b) => a.rank - b.rank);
-  $("#topTitle").textContent = `Today's top ${S.top_n || 10}`;
-  $("#topSub").textContent = run ? `Run #${run.id} · ${day(run.started_at)} at ${time(run.started_at)} · ICP-fit companies ranked by score, each with a point of contact`
+  // Every ranked ICP-fit company from every run, newest copy of each name, best score first.
+  const seen = new Set(), top = [];
+  [...companies].filter(c => c.rank && c.icp_fit).sort((a, b) => (b.run_id - a.run_id))
+    .forEach(c => { const k = (c.norm_name || c.name || "").toLowerCase(); if (!seen.has(k)) { seen.add(k); top.push(c); } });
+  top.sort((a, b) => (b.score || 0) - (a.score || 0) || a.run_id - b.run_id || a.rank - b.rank);
+  const runIds = [...new Set(companies.map(c => c.run_id))].sort((a, b) => a - b);
+  const runsLabel = runIds.length > 1 ? `Runs #${runIds[0]}–#${runIds[runIds.length - 1]}` : run ? `Run #${run.id}` : "";
+  $("#topTitle").textContent = runIds.length > 1 ? `Top leads across ${runIds.length} runs` : `Today's top ${S.top_n || 10}`;
+  $("#topSub").textContent = run ? `${runsLabel} · latest ${day(run.started_at)} at ${time(run.started_at)} · ICP-fit companies ranked by score, each with a point of contact`
                                  : "No runs yet. Press Run now.";
-  const st = run?.stats || {};
+  const st = {};
+  runs.filter(r => runIds.includes(r.id)).forEach(r => Object.entries(r.stats || {}).forEach(([k, v]) => { if (typeof v === "number") st[k] = (st[k] || 0) + v; }));
   $("#funnel").innerHTML = run ? [
     [st.news_items, "articles"], [st.candidates, "companies in the news"], [st.stage1_passed, "pass Stage 1"],
     [st.shortlisted, "researched"], [st.icp_fit, "ICP-fit"], [st.with_email, "with a POC email"],
@@ -388,12 +395,13 @@ function renderTop() {
     $("#top").innerHTML = `<div class="empty">${run ? "No ICP-fit companies in this run. See All companies for what was researched." : "Nothing here yet."}</div>`;
     return;
   }
-  $("#top").innerHTML = top.map(c => {
-    const p = c.poc;
+  $("#top").innerHTML = top.map((c, i) => {
+    const p = c.poc, r = runs.find(x => x.id === c.run_id);
+    const from = c.run_id !== rid && r ? ` · run #${c.run_id}, ${day(r.started_at)}` : "";
     return `<div class="lead" data-id="${c.id}">
-      <div class="rank num">${String(c.rank).padStart(2, "0")}</div>
+      <div class="rank num">${String(i + 1).padStart(2, "0")}</div>
       <div>
-        <div class="co">${esc(c.name)}<span class="meta">${esc(c.funding_stage || "")}${c.funding_amount ? " · " + esc(c.funding_amount) : ""}</span></div>
+        <div class="co">${esc(c.name)}<span class="meta">${esc(c.funding_stage || "")}${c.funding_amount ? " · " + esc(c.funding_amount) : ""}${esc(from)}</span></div>
         <div class="one">${esc(c.one_liner || host(c.website))}</div>
         <div class="why">${(c.reasons || []).map(r => `<span class="tag">${esc(r)}</span>`).join("")}</div>
       </div>
@@ -511,7 +519,7 @@ async function openCompany(id) {
     <div class="sec" id="journey" style="margin-top:22px"></div>
     <div class="sec" id="ob"></div>
     <details class="fold"><summary>Research: why this company, contact, evidence and sources</summary>
-    <div class="sec"><div class="small muted">${c.icp_fit ? (c.rank ? `#${c.rank} today` : "ICP-fit") : esc(c.disqualifier || "not ICP-fit")} · ${esc(c.status)} · confidence ${Math.round((c.confidence || 0) * 100)}%</div></div>
+    <div class="sec"><div class="small muted">${c.icp_fit ? (c.rank ? `#${c.rank} in run #${c.run_id}` : "ICP-fit") : esc(c.disqualifier || "not ICP-fit")} · ${esc(c.status)} · confidence ${Math.round((c.confidence || 0) * 100)}%</div></div>
     <div class="sec"><h4>Brief</h4><div class="brief">${esc(c.summary || "")}</div>${c.angle ? `<div class="opener">${esc(c.angle)}</div>` : ""}</div>
     <div class="sec"><h4>Point of contact</h4>${contacts || `<div class="muted small">${c.icp_fit ? "No one in the role hierarchy was found." : "Contacts are only looked up for the top " + (S.top_n || 10) + "."}</div>`}
       ${c.contact_notes ? `<div class="small faint" style="margin-top:8px">${esc(c.contact_notes)}</div>` : ""}</div>
@@ -817,6 +825,6 @@ setInterval(async () => {
 // replies are checked by the server every minute; keep the Progress tab current without clicking
 setInterval(() => { if (!document.hidden && !$("#v-progress").hidden) load(); }, 60000);
 </script>
-<script src="/static/flow.js?v=54"></script>
+<script src="/static/flow.js?v=55"></script>
 </body>
 </html>
