@@ -716,3 +716,17 @@ endpoints before a serverless deploy. The Gmail client-secret and token files st
 Prices are list-price estimates in the new `costs.env` file (no secrets, documented there).
 
 Runs before metering (#1 and #2) only have their Serper query counts (from run stats). Their LLM tokens were never recorded. The demo sandbox records nothing.
+
+## D108 — Lower ICP-fit cutoff to 40; 25 days of news; more news searches
+
+- **`MIN_ICP_SCORE` is now 40 (was 50).** Companies scoring 40–49 with no disqualifier are ICP-fit. They carry the Cold tier, since the tier thresholds are unchanged (Hot 70, Warm 50). This is a pure threshold change: no extra research is done.
+- **`NEWS_LOOKBACK_DAYS` is now 25 (was 10),** in `config.py` and `.env.example`. At the user's request, the value in `.env` was changed from 10 to 25 as well.
+- **Nine Google News searches added** (15 in total): Series C B2B software, Series B enterprise AI, Series A/B fintech, Series A/B healthtech, Series A cybersecurity, and plain "software startup raises Series A/B". The RSS feeds are free.
+- **Paid research is still capped** at `SHORTLIST_SIZE` (20) companies per run. More news means more companies in the funnel, not more spend per run. The Stage 1 filter and the "seen before" rule are unchanged.
+- **Stored companies are not re-flagged.** NuPlay AI (49) and Enmacc (43) from run #2 meet the new cutoff but have no point of contact yet. Finding one costs Hunter credits, so it waits for the user's approval.
+- Follow-up (user's choice): NuPlay AI (49) and Enmacc (43) were marked ICP-fit with **example contacts** instead of a Hunter lookup.
+  - Contacts: Jordan Lee, CTO, `jordan.lee@example.com`; Sam Patel, Head of Security, `sam.patel@example.com`.
+  - `example.com` is a reserved domain and can never reach a real person. Every send is also still redirected to the demo inbox.
+  - The contacts are marked `email_status='example'` ("example contact" in the UI) and `email_source='example (no lookup)'`.
+  - Run #2 was re-ranked by score: Defendify, NuPlay AI, Enmacc.
+  - Applied to both `data/leads.db` and Neon, so the two stay in sync.

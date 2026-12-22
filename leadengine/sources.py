@@ -26,6 +26,16 @@ GOOGLE_NEWS_QUERIES = [
     '"Series B" B2B startup funding',
     '"Series C" SaaS raises',
     '"Series A" enterprise AI startup raises',
+    # Added in D108: more of the B/C rounds and the regulated verticals Sprinto sells into, plus plain "raises".
+    '"Series C" B2B software funding',
+    '"Series B" enterprise AI startup raises',
+    '"Series A" fintech raises',
+    '"Series B" fintech raises',
+    '"Series A" healthtech raises',
+    '"Series B" healthtech raises',
+    '"Series A" cybersecurity startup raises',
+    'software startup raises Series A',
+    'software startup raises Series B',
 ]
 
 FUNDING_WORDS = re.compile(

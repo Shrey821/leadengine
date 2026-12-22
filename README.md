@@ -243,7 +243,7 @@ Defined once in `leadengine/rubric.py`. The dashboard's Rubric tab renders it fr
 | | B2B software (site copy, G2 listing) | 6 |
 | | 1–1,000 employees (Wellfound / LinkedIn) | 6 |
 
-**ICP-fit** = score ≥ 50 (`MIN_ICP_SCORE`) and no disqualifier. Tiers: Hot 70+, Warm 50+, Cold below.
+**ICP-fit** = score ≥ 40 (`MIN_ICP_SCORE`) and no disqualifier. Tiers: Hot 70+, Warm 50+, Cold below.
 **Disqualifiers:** not B2B software · sells compliance automation (competitor) · trust center powered by Sprinto (existing customer) · stage outside A–C.
 
 **POC rubric:** Chief Compliance Officer / Head of Compliance → Security Officer / Head of Security / CISO → CTO → CEO. Within a level, exact titles beat near ones (CTO before VP Engineering), then people with a known email. If nobody named is found, a published `security@` / `compliance@` inbox is used.

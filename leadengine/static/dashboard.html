@@ -87,6 +87,7 @@
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--cold); }
   .dot.Hot { background: var(--hot); } .dot.Warm { background: var(--warm); }
   .dot.valid, .dot.published { background: var(--good); }
+  .dot.example { background: var(--faint); }
   .dot.accept_all, .dot.unverified, .dot.unknown, .dot.webmail { background: var(--caution); }
   .dot.invalid, .dot.disposable { background: var(--bad); }
   .poc .name { font-weight: 550; }
@@ -221,7 +222,7 @@
     .grid2 { grid-template-columns: 1fr; } nav { display: none; } .prog { grid-column: 2; text-align: left; }
   }
 </style>
-<link rel="stylesheet" href="/static/flow.css?v=56">
+<link rel="stylesheet" href="/static/flow.css?v=57">
 </head>
 <body>
 <div class="bar"><div class="bar-in">
@@ -334,7 +335,7 @@ const day = iso => iso ? new Date(iso).toLocaleDateString([], {weekday: "short",
 const time = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "";
 let S = {}, companies = [], runs = [], view = "top", OUT = {}, SRC = {}, PROG = {rows: [], counts: {}};
 
-const EMAIL_STATUS = {valid: "verified", accept_all: "accept-all domain", unknown: "unverified", webmail: "webmail",
+const EMAIL_STATUS = {example: "example contact", valid: "verified", accept_all: "accept-all domain", unknown: "unverified", webmail: "webmail",
   invalid: "invalid", disposable: "disposable", "unverified guess": "pattern guess", published: "published on site"};
 const statusKey = s => (s || "").startsWith("unverified") ? "unverified" : (s || "").startsWith("confidence") ? "unknown" : s;
 
@@ -898,6 +899,6 @@ setInterval(async () => {
 // replies are checked by the server every minute; keep the Progress tab current without clicking
 setInterval(() => { if (!document.hidden && !$("#v-progress").hidden) load(); }, 60000);
 </script>
-<script src="/static/flow.js?v=56"></script>
+<script src="/static/flow.js?v=57"></script>
 </body>
 </html>
