@@ -470,7 +470,7 @@ def _playbook_section(title: str) -> dict:
         return {}
     angles = re.search(r"Cares about:\s*(.+)", best)
     questions = re.findall(r"^\s+-\s+(.+\?)\s*$", best, flags=re.M)
-    clean = lambda s: re.sub(r"\s*\(check with Arnav\)", "", s).strip()   # noqa: E731
+    clean = lambda s: re.sub(r"\s*\(check with Shreyansh\)", "", s).strip()   # noqa: E731
     return {"role": best.splitlines()[0][3:].strip(),
             "angles": [clean(a) for a in (angles.group(1).split(";") if angles else []) if clean(a).strip(". ")],
             "questions": [clean(q) for q in questions]}

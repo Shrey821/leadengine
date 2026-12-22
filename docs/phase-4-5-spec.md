@@ -246,7 +246,7 @@ Return JSON: {"subject": "...", "body": "...", "claims_used": [], "cta": "call|q
 
 ### 5.5 Role playbook (`knowledge/role_playbook.md`, loaded as <role_playbook>)
 
-Write a first version from what is below, mark every claim "check with Arnav", and ask me to confirm it. Structure it by role of the person being emailed:
+Write a first version from what is below, mark every claim "check with Shreyansh", and ask me to confirm it. Structure it by role of the person being emailed:
 - **Head of Compliance / Chief Compliance Officer:** audit readiness, how much time evidence collection takes, keeping several frameworks in sync, fewer spreadsheets, a smoother audit. Trigger: an audit is in progress or compliance roles are being hired.
 - **CISO / Head of Security:** one view of control status, continuous monitoring instead of point-in-time checks, less time chasing owners for evidence, it supports their program and does not replace it. Trigger: security hiring, enterprise customers asking questions.
 - **CTO / VP Engineering:** minimal engineer time, works with their cloud, code and ticketing tools, no process overhaul, stops engineers being pulled into security questionnaires. Trigger: selling to enterprise, no compliance mentioned on the site.

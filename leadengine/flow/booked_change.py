@@ -6,7 +6,7 @@ handle(flow_id, classified, sender, state) -> {
   "new_start", "new_end", "alternatives": [{"n","start","end"}], "checks": {...}, "urgent": bool,
   "original_start", "original_end", "reason" (internal, never sent), "rendered" (block for the email),
   "link", "crm_note", "privacy_terms" (titles/attendees the email must not mention), "round" (counts as
-  a reschedule round), "minutes_to_call", "book_update" (when Arnav moved the event by hand)}
+  a reschedule round), "minutes_to_call", "book_update" (when Shreyansh moved the event by hand)}
 
 Rules: the sender must be the lead or a known sender; the calendar is the truth for the current time;
 the lead's number is used as written (never added to another); a counter never says why; the SAME

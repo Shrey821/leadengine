@@ -1,6 +1,6 @@
 # Sprinto product facts
 
-> Approved by Arnav on 2026-12-21. Only these facts may be used.
+> Approved by Shreyansh on 2026-12-21. Only these facts may be used.
 > Every line below comes from outreach.env (SPRINTO_FACTS, OUTREACH_FOOTER, CALL_TO_ACTION), which was read
 > from sprinto.com on 2026-12-20. Nothing here is invented. If a lead asks something this file does not
 > answer, the agent says it will find out and hands the thread to a person.
@@ -18,10 +18,10 @@
 - No named integration (no specific vendor or tool) is approved yet. If a lead asks about a specific tool: hand to a person.
 
 ## What the call covers
-Not supplied yet (Arnav to fill in). Until then the agent says only that it is a short call about their
+Not supplied yet (Shreyansh to fill in). Until then the agent says only that it is a short call about their
 compliance work and does not describe an agenda.
 - The call to action in outreach.env offers a 15-minute video call (demo page: https://sprinto.com/get-a-demo/).
-- The phase 4-5 flow books calls of CALL_MINUTES (default 20) minutes. Arnav to confirm which length is right.
+- The phase 4-5 flow books calls of CALL_MINUTES (default 20) minutes. Shreyansh to confirm which length is right.
 
 ## Pricing
 Not shareable: hand to a person. Never state, estimate or compare prices, discounts or contract terms.

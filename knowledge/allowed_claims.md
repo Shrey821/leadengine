@@ -1,6 +1,6 @@
 # Allowed claims
 
-> Editable by Arnav. A draft may state a number, framework, product name or link only if it appears in this
+> Editable by Shreyansh. A draft may state a number, framework, product name or link only if it appears in this
 > thread's inputs (evidence, product facts, the thread) or in this file. One claim per line, as a bullet.
 > Keep this in step with knowledge/sprinto.md (it is the same list today: taken from outreach.env).
 

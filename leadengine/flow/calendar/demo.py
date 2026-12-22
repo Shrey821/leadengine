@@ -1,4 +1,4 @@
-"""Redirecting real calendar (D99, D101): bookings go on Arnav's real Google Calendar, invite only DEMO_REDIRECT_TO.
+"""Redirecting real calendar (D99, D101): bookings go on Shreyansh's real Google Calendar, invite only DEMO_REDIRECT_TO.
 
 Used while DEMO_REDIRECT_TO is set: for data/dummy.db when DEMO_REAL_CALENDAR=yes, and always for the real
 data/leads.db (so a test booking never invites a real prospect).

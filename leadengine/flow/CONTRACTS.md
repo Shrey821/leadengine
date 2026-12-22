@@ -163,7 +163,7 @@ write(kind, ctx: dict) -> Draft dict | None
 render(draft, *, first_name, slots=None, lead_tz=None, my_tz, signature, optout) -> (subject, body)   # fills {{FIRST_NAME}} {{SLOTS}} {{SIGNATURE}} {{OPTOUT}}
 validate(draft, ctx) -> list[{"check","passed","detail"}]   # all §10.2 checks except the verifier
 verify(draft, ctx) -> list[...]                              # §5.10 second model call; can only block
-knowledge files: knowledge/sprinto.md (DRAFT from outreach.env SPRINTO_FACTS, marked for Arnav), role_playbook.md (every claim "check with Arnav"), allowed_claims.md, forbidden_phrases.txt, link_allowlist.txt
+knowledge files: knowledge/sprinto.md (DRAFT from outreach.env SPRINTO_FACTS, marked for Shreyansh), role_playbook.md (every claim "check with Shreyansh"), allowed_claims.md, forbidden_phrases.txt, link_allowlist.txt
 ```
 ## Calendar + booking — (D)
 ```

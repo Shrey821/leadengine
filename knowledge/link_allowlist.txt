@@ -1,4 +1,4 @@
 # Domains a drafted email may link to. Subdomains are allowed (www.sprinto.com matches sprinto.com).
-# Editable by Arnav. One domain per line. Lines starting with # are comments.
+# Editable by Shreyansh. One domain per line. Lines starting with # are comments.
 # sprinto.com is also the domain of the CALL_TO_ACTION link (https://sprinto.com/get-a-demo/).
 sprinto.com

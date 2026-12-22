@@ -213,12 +213,12 @@ class RenderTests(unittest.TestCase):
     def test_placeholders_filled(self):
         with llm_returns(None):
             d = writers.write("slot_offer", make_ctx())
-        subject, body = writers.render(d, first_name="Dana", slots=SLOTS_TEXT, signature="Best,\nArnav",
+        subject, body = writers.render(d, first_name="Dana", slots=SLOTS_TEXT, signature="Best,\nShreyansh",
                                        optout="Reply unsubscribe to stop.")
         self.assertEqual(subject, "Re: Acme + SOC 2")
         self.assertTrue(body.startswith("Hi Dana,"))
         self.assertIn(SLOTS_TEXT, body)
-        self.assertIn("Best,\nArnav", body)
+        self.assertIn("Best,\nShreyansh", body)
         self.assertTrue(body.endswith("Reply unsubscribe to stop."))
         self.assertNotIn("{{", body)
 
@@ -317,7 +317,7 @@ if __name__ == "__main__":
 class StripFrameTests(__import__("unittest").TestCase):
     def test_model_greeting_and_signoff_are_removed_in_code(self):
         from leadengine.flow.writers import strip_frame
-        b = "Hi {{FIRST_NAME}},\n\nThanks for confirming.\n\n{{SLOTS}}\n\nReply with a number.\n\nBest,\nArnav Agrawal\nAE"
+        b = "Hi {{FIRST_NAME}},\n\nThanks for confirming.\n\n{{SLOTS}}\n\nReply with a number.\n\nBest,\nShreyansh Shailesh\nAE"
         self.assertEqual(strip_frame(b), "Thanks for confirming.\n\n{{SLOTS}}\n\nReply with a number.")
 
     def test_ordinary_sentences_are_kept(self):

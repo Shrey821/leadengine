@@ -506,7 +506,7 @@ Spec: `docs/phase-4-5-spec.md`. Interfaces: `leadengine/flow/CONTRACTS.md`. Buil
 
 **D91. The lifecycle demo** (`python -m leadengine flow demo`) runs 16 scenarios in temporary databases. It uses a fake clock, inbox, calendar and sender, and a scripted model, so it uses no network and no tokens. Drafts are approved through `approve_draft`, with every autopilot switch on except conversation replies. Result: 16 of 16 pass.
 
-**D92. Settings Arnav confirmed on 2026-12-21** (in `outreach.env`).
+**D92. Settings Shreyansh confirmed on 2026-12-21** (in `outreach.env`).
 - **Google Calendar** (`CALENDAR_PROVIDER=google`).
 - **Call windows** are Mon–Fri 10:00–13:00 and 15:00–22:00 IST. The evening hours were added so US East and Central leads get slots (9:00 am their time).
 - **Same-day push gap** is 30 minutes.
@@ -516,7 +516,7 @@ Spec: `docs/phase-4-5-spec.md`. Interfaces: `leadengine/flow/CONTRACTS.md`. Buil
   - while Gmail is paused (offline, needs reconnect) no attempt is made and the items wait;
   - other errors count against the item, and after 3 the item stays on the dashboard only.
 - **Facts file:** `knowledge/sprinto.md` is approved as it stands.
-- **CRM:** stays `local` until Arnav's connector is ready.
+- **CRM:** stays `local` until Shreyansh's connector is ready.
 
 **D93. Zoho CRM is the CRM** (`flow/crm/zoho.py`, `CRM_PROVIDER=zoho`, Zoho India data centre).
 - **What syncs:** Accounts, Contacts and Deals, using Zoho's upsert the first time and the stored id afterwards, so retries never duplicate. Stage changes and the last message are added as notes.
@@ -531,7 +531,7 @@ Spec: `docs/phase-4-5-spec.md`. Interfaces: `leadengine/flow/CONTRACTS.md`. Buil
 - **The problem:** during the live demo, an approved answer to a reply was held until the next day by "one message per thread per 24 hours" (§2). After 16:30 IST the send window would also have held it overnight.
 - **The rule now:** on the dummy dataset, the 24-hour thread gap and the send window are skipped. Dummy leads are fictional and every email goes to `DEMO_REDIRECT_TO`.
 - **Unchanged:** real data (`leads.db`), the offline demo and the tests keep both rules exactly as the spec says.
-- **Answered by Arnav (2026-12-21): yes.** See D95.
+- **Answered by Shreyansh (2026-12-21): yes.** See D95.
 
 **D95. An answer to the lead is never held by the 24-hour gap, on real data too** (`state.answering`).
 - **The rule now:** the gap applies only to unprompted emails (follow-ups and nudges). If the lead wrote after our last email, the next email goes out as soon as it is approved. This deliberately changes §2 "never two messages in a thread within 24 hours".
@@ -549,11 +549,11 @@ Spec: `docs/phase-4-5-spec.md`. Interfaces: `leadengine/flow/CONTRACTS.md`. Buil
 
 **D98. Resume waits the normal follow-up interval, and code strips greetings and sign-offs the model writes.**
 - **Resume:** a resumed thread with nothing to answer schedules its follow-up after the usual `FOLLOWUP_WAIT_DAYS`, never immediately. Before, an instant follow-up fired the moment Resume was clicked.
-- **Greetings and sign-offs:** the live model often writes "Hi Quinn," and "Best, Arnav" although the prompt forbids it. The renderer adds both too, so drafts failed the structure check and were held. `writers.strip_frame` now removes a first-line greeting and a trailing sign-off block before validation. The validator stays as a backstop.
+- **Greetings and sign-offs:** the live model often writes "Hi Quinn," and "Best, Shreyansh" although the prompt forbids it. The renderer adds both too, so drafts failed the structure check and were held. `writers.strip_frame` now removes a first-line greeting and a trailing sign-off block before validation. The validator stays as a backstop.
 
-**D99. Demo calls can go on the real Google Calendar** (`DEMO_REAL_CALENDAR=yes` in `outreach.env`, `flow/calendar/demo.py`). Approved by Arnav on 2026-12-21, which relaxes the spec's "no real calendar events from demo runs" for his own calendar.
+**D99. Demo calls can go on the real Google Calendar** (`DEMO_REAL_CALENDAR=yes` in `outreach.env`, `flow/calendar/demo.py`). Approved by Shreyansh on 2026-12-21, which relaxes the spec's "no real calendar events from demo runs" for his own calendar.
 - **When it applies:** only when the open database is `data/dummy.db` and `DEMO_REDIRECT_TO` is set. The offline demo, temporary databases and tests always use the fake calendar.
-- **What it does:** slots are chosen from Arnav's real free/busy. Holds and events are titled "[Demo] …". The invite goes only to `DEMO_REDIRECT_TO`, never to the fictional prospect, whose address is noted in the description instead.
+- **What it does:** slots are chosen from Shreyansh's real free/busy. Holds and events are titled "[Demo] …". The invite goes only to `DEMO_REDIRECT_TO`, never to the fictional prospect, whose address is noted in the description instead.
 - **Setup needed:** the Google Calendar API must be enabled in the OAuth client's Cloud project, otherwise Google returns 403 and the breaker pauses calendar calls.
 
 **D100. The dashboard is organised around the company side panel** (`dashboard.html`, `static/flow.js`, `static/flow.css`).
@@ -771,7 +771,7 @@ Saved drafts were re-checked with the same function. In `leads.db`, Converge dra
 
 ## D111 — First email signs off with name and title; no stray link slash or evidence tags
 You were fixing the same three things by hand on every AI draft (Defendify and Converge, versions 2–3). Two came from settings and one from how the drafter works:
-1. **Sign-off.** The drafting prompt asked the model to end with the name only; the title was added at send time under a `--` line, so the draft stopped at "Arnav Agrawal" and the sent email showed the name twice. Now the template, the prompt and the rules fallback all end with "Best," / name / title. `drafter.finish_body()` enforces this in code whatever the model writes (keeping its closing word, e.g. "Best regards,"). The send-time footer (`sending.footer()`) is now only the opt-out line and the Sprinto line.
+1. **Sign-off.** The drafting prompt asked the model to end with the name only; the title was added at send time under a `--` line, so the draft stopped at "Shreyansh Shailesh" and the sent email showed the name twice. Now the template, the prompt and the rules fallback all end with "Best," / name / title. `drafter.finish_body()` enforces this in code whatever the model writes (keeping its closing word, e.g. "Best regards,"). The send-time footer (`sending.footer()`) is now only the opt-out line and the Sprinto line.
 2. **Title.** `outreach.env` `SENDER_TITLE` changed from "Account Executive, Sprinto" to **"Lead, Sprinto"**, as you write it.
 3. **The slash.** The call-to-action link in `outreach.env` ended with `get-a-demo/`, right above "Best,". It is now `https://sprinto.com/get-a-demo`.
 4. **Evidence tags.** The model sometimes left ids like `[sprinto#0]` in the text. They are now stripped from the subject, body and claims in code.

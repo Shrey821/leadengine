@@ -39,7 +39,7 @@ class FakeCalendar(CalendarProvider):
         return self.add_event(start, end, title, kind="ooo")
 
     def move_by_hand(self, event_id: str, start, end) -> None:
-        """What Arnav does in Google Calendar: no invite logic, just a new time."""
+        """What Shreyansh does in Google Calendar: no invite logic, just a new time."""
         self.events[event_id]["start"], self.events[event_id]["end"] = utc(start), utc(end)
 
     def fail(self, method: str = "*", times: int = 1) -> None:

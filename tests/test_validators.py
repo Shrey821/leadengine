@@ -187,7 +187,7 @@ class ValidatorTests(unittest.TestCase):
 
     def test_model_wrote_greeting_or_signature_blocked(self):
         self.assertBlocked(make_draft("Hi Dana,\n\n" + GOOD_BODY), "structure")
-        self.assertBlocked(make_draft(GOOD_BODY + "\n\nBest,\nArnav"), "structure")
+        self.assertBlocked(make_draft(GOOD_BODY + "\n\nBest,\nShreyansh"), "structure")
 
     def test_recipient_and_thread_lock(self):
         fs = {"who": {"known_senders": ["dana@acme.example"]}}

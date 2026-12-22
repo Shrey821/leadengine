@@ -180,7 +180,7 @@ class GuardTests(ChangeBase):
         self.assert_untouched()
 
     def test_calendar_is_the_truth_when_moved_by_hand(self):
-        moved = self.CALL + timedelta(hours=1)                   # Arnav moved it to 17:00
+        moved = self.CALL + timedelta(hours=1)                   # Shreyansh moved it to 17:00
         self.cal.move_by_hand(self.ev, moved, moved + timedelta(minutes=20))
         r = self.handle(push(15))
         self.assertEqual(r["original_start"], iso(moved))

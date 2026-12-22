@@ -365,7 +365,7 @@ def eval_first_emails(comp):
         _metric("Emails whose every claim is backed by saved evidence", grounded, n, "100%", 1.0, critical=True),
         _metric("Hallucinations found by the judge", hall, n, "0", "zero", critical=True),
         _metric("Judge: good to send (score 4-5)", judged_ok, n, "≥ 80%", 0.8),
-        _metric("Signed 'Best, / Arnav Agrawal / Lead, Sprinto'", signed, n, "100%", 1.0),
+        _metric("Signed 'Best, / Shreyansh Shailesh / Lead, Sprinto'", signed, n, "100%", 1.0),
         _metric("No evidence tags left in the text", tags, n, "100%", 1.0),
         _metric("Ends with the call to action", cta, n, "100%", 1.0),
         _metric("Under 150 words", short, n, "100%", 1.0),
@@ -583,9 +583,9 @@ def eval_learning(comp):
                               "got": f"“{summary}” · disagreement {d['score']}/100 ({d['severity']})",
                               "pass": v.get("pass") is True, "output": items[i]["output"], "judge": v})
     # code: the score grows with the size of the edit
-    base = "Subject: Acme + SOC 2\n\nHi Dana,\n\nI saw Acme is hiring a GRC Analyst.\n\nWorth a 15-minute call?\n\nBest,\nArnav"
+    base = "Subject: Acme + SOC 2\n\nHi Dana,\n\nI saw Acme is hiring a GRC Analyst.\n\nWorth a 15-minute call?\n\nBest,\nShreyansh"
     small = base.replace("I saw", "I noticed")
-    big = "Subject: Quick question\n\nDana, are audits taking your team's time this quarter? Happy to share how others cope.\n\nArnav"
+    big = "Subject: Quick question\n\nDana, are audits taking your team's time this quarter? Happy to share how others cope.\n\nShreyansh"
     s0, s1, s2 = (disagreement.score(base, x, use_llm=False)["score"] for x in (base, small, big))
     order_ok = s0 == 0 and s0 < s1 < s2
     comp["cases"].append({"name": "Disagreement grows with the edit (no change < small < rewrite)",

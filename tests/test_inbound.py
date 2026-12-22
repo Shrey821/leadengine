@@ -143,19 +143,19 @@ class TestClean(Base):
     def test_forwarded_chain_with_many_quotes(self):
         text = ("Please talk to our CISO, Maya Rao (maya@acme.example).\n\n"
                 "Thanks,\nPriya\nVP Eng | Acme\n\n"
-                "---------- Forwarded message ---------\nFrom: Arnav <arnav@sprinto.example>\nDate: Mon\n\n"
-                "Hi Priya, ...\n\nOn Fri, Dec 18, 2026 at 9:00 AM Arnav <arnav@sprinto.example> wrote:\n> older\n>> oldest\n")
+                "---------- Forwarded message ---------\nFrom: Shreyansh <shreyansh@sprinto.example>\nDate: Mon\n\n"
+                "Hi Priya, ...\n\nOn Fri, Dec 18, 2026 at 9:00 AM Shreyansh <shreyansh@sprinto.example> wrote:\n> older\n>> oldest\n")
         self.assertEqual(I.clean_body(text), "Please talk to our CISO, Maya Rao (maya@acme.example).")
 
     def test_outlook_block_and_gt_lines(self):
         text = ("Yes, Thursday is fine.\n> quoted line\n________________________________\n"
-                "From: Arnav <a@s.example>\nSent: Monday\nTo: Priya\nSubject: hi\n\nold body")
+                "From: Shreyansh <a@s.example>\nSent: Monday\nTo: Priya\nSubject: hi\n\nold body")
         self.assertEqual(I.clean_body(text), "Yes, Thursday is fine.")
-        text2 = "Sure.\n\nFrom: Arnav <a@s.example>\nSent: Monday, Dec 21\nSubject: x\nold"
+        text2 = "Sure.\n\nFrom: Shreyansh <a@s.example>\nSent: Monday, Dec 21\nSubject: x\nold"
         self.assertEqual(I.clean_body(text2), "Sure.")
 
     def test_wrapped_on_wrote(self):
-        text = "Works for me\n\nOn Mon, Dec 21, 2026 at 10:00 AM Arnav Ag <arnav@sprinto.example>\nwrote:\n> hi"
+        text = "Works for me\n\nOn Mon, Dec 21, 2026 at 10:00 AM Shreyansh S <shreyansh@sprinto.example>\nwrote:\n> hi"
         self.assertEqual(I.clean_body(text), "Works for me")
 
     def test_html_hidden_text_and_tracking(self):

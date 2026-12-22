@@ -1,5 +1,5 @@
 """Daily digest (10.7): what the agent sent, held and escalated in one day. `build()` returns a dict that an
-endpoint can return as-is; `text()` renders it for the console or an email to Arnav. Reads only."""
+endpoint can return as-is; `text()` renders it for the console or an email to Shreyansh. Reads only."""
 from __future__ import annotations
 
 from datetime import timedelta

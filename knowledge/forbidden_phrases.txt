@@ -1,5 +1,5 @@
 # Forbidden phrases: a draft that contains any of these (case-insensitive) is held for a person.
-# Editable by Arnav. One phrase per line. Lines starting with # are comments.
+# Editable by Shreyansh. One phrase per line. Lines starting with # are comments.
 # A line starting with "re:" is a regular expression, e.g. re:\bact now\b
 
 # guarantees and promised outcomes
