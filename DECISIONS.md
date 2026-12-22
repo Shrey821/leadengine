@@ -761,3 +761,67 @@ Files: `leadengine/demoday.py` (`/api/demo/board`, `/api/demo/thread/{id}`), `st
 Checked on a copy of the real data:
 - the second reader scored the three Defendify replies 0, 0 and 0.17;
 - draft, edit, and send through the dry-run provider moved Converge into Conversations and the action log, and raised Emails sent to 6.
+
+## D110 — Claim check treats money formats as the same
+The claim "$25M Series B" for Converge was marked ✗ against the headline "raises $25 mn in Series B". The check compares words, and `25m` did not match `25` + `mn`.
+
+`grounding.words()` now spells out the unit of an amount before comparing: M, mn, mln and million become "million"; B, bn and billion become "billion"; k and thousand become "thousand". The unit is changed only right after a number that is not glued to a letter, so "Series B", "B2B" and "SOC 2" are untouched. The 60% word-overlap rule and the separate number check are unchanged.
+
+Saved drafts were re-checked with the same function. In `leads.db`, Converge drafts 4–6 now pass all 6 claims and are no longer held. Neon has no failing drafts.
+
+## D111 — First email signs off with name and title; no stray link slash or evidence tags
+You were fixing the same three things by hand on every AI draft (Defendify and Converge, versions 2–3). Two came from settings and one from how the drafter works:
+1. **Sign-off.** The drafting prompt asked the model to end with the name only; the title was added at send time under a `--` line, so the draft stopped at "Arnav Agrawal" and the sent email showed the name twice. Now the template, the prompt and the rules fallback all end with "Best," / name / title. `drafter.finish_body()` enforces this in code whatever the model writes (keeping its closing word, e.g. "Best regards,"). The send-time footer (`sending.footer()`) is now only the opt-out line and the Sprinto line.
+2. **Title.** `outreach.env` `SENDER_TITLE` changed from "Account Executive, Sprinto" to **"Lead, Sprinto"**, as you write it.
+3. **The slash.** The call-to-action link in `outreach.env` ended with `get-a-demo/`, right above "Best,". It is now `https://sprinto.com/get-a-demo`.
+4. **Evidence tags.** The model sometimes left ids like `[sprinto#0]` in the text. They are now stripped from the subject, body and claims in code.
+
+The reply emails (phases 4–5) already signed with name and title (`writers.default_signature()`), so nothing changes there. Drafts that already exist are not rewritten.
+
+## D112 — Evals: every step on the real model, graded by a second model
+`python -m leadengine eval` (or `--only KEY,KEY`) tests each step of the components map on the real writer model (`deepseek-v4.1-flash`), and a different model, `glm-5.3-flash`, judges the open-ended output. The unit tests still use scripted model answers; the evals measure what the model actually does. Results are in the dashboard under **More › Evals** and in `data/evals/` (one JSON file per run, plus `latest.json`).
+
+- **Budget and safety.** Each run is capped at `EVAL_MAX_CALLS` (50), writer and judge calls together; past the cap, calls are refused without a network request. The run uses a temporary copy of `leads.db` with the model cache cleared, and sends, books and looks up nothing. Labelled cases are made-up companies (`leadengine/evals/cases.py`). The judge prompt is versioned (`leadengine/evals/prompts/judge.md`). Settings live in `evals.env`.
+- **The judge's own call.** The judge model rejects the `thinking` field that `ai.ask_json` sends, so `evals/judge.py` posts directly on ai.py's metered client. `ai.py` is unchanged.
+- **Partial re-runs.** A re-run of some sections keeps the other sections' latest results, each labelled with the time it ran.
+
+**Results on 22 Dec:** 11 of 12 components passed, 34/35 metrics, 109/110 cases. That took 4 runs, 96 calls in total, about $0.07.
+- **Funding filter:** 19/19 right. No seed or pre-seed round got through; pre-Series A, Series D, IPO, consumer, competitor and stage-not-stated rounds were all rejected.
+- **Page evidence:** 12/12 quotes found on the page, 14/14 signals correct, and testimonial customers never listed as staff.
+- **First emails:** 5/5 grounded, 0 hallucinations, the judge rated 5/5 good to send, and the sign-off was correct on all.
+- **Reply reading:** 8/8 on the model; 3/3 opt-out, out-of-office and prompt-injection replies caught by code.
+- **Picking a time:** 8/8, with no wrong bookings.
+- **Learning:** both edit summaries were judged accurate, and in the simulation disagreement fell from 18.7 to 7.5 with learning versus about 42 without.
+- **Lead briefs:** 2/2 judged faithful.
+- **End to end:** 16/16 scripted conversations, plus one booked conversation on the real model.
+
+**Fixes the evals led to:**
+- **Claim check.** It wrongly failed true claims ("after a Series B", "serves healthcare customers", "Series A extension"). Connective words are now neutral, and words that share their first 5 letters count as a match. Planted lies are still blocked: 6/6 in the eval, plus extra spot checks.
+- **Follow-up prompt, now version 1.2.** The model had put `{{SLOTS}}` in a follow-up, guessed that "the first audit is already on the calendar", and written "the evidence also lists…". The prompt now forbids all three.
+- **`learn-sim`.** The D111 prompt change broke the simulation's prompt parsing; that is fixed.
+
+**Still open:**
+- The second-model verifier blocks the real Converge follow-up. It finds that Converge's saved research mixes in other companies (an unrelated NYSE: ARW listing and Converge Hospitality), and it treats one inference as a claim. The verifier is stricter than the judge here, so such drafts wait for review. The fix is to re-research Converge, which needs Serper and Hunter, and that needs your OK.
+- One eval label came from the scripted test, which assumed UTC. The agent shows offered times in IST, so "Thursday afternoon" is slot 2, not slot 3. The eval case uses the IST answer.
+
+## D113: Converge re-researched; same-name companies filtered out; three reply guardrail fixes
+
+**Why.** Converge (run 1, rank 1, 79 Hot) had been researched against the wrong companies. Its site was `converge.com`, an Arrow Electronics business. Its jobs came from Converge ICT, its size from Converge Hospitality, its G2 listing from a marketing platform, and its contact (John Bair) from Converge Technologies. The real lead is **Converge Insurance (`convergeins.com`)**, a cyber-insurance MGA. No email had been sent and no conversation had started. You approved a live re-research with Serper and Hunter.
+
+**Code changes so this cannot recur:**
+- **Website check (`discovery.py`).** The model's website guess must now match words from the news story (`need_context=True`). At least 2 words must match, and filler words like "growth", "global" and "leading" do not count.
+- **Same-name filter (`search.namesake`).** A result is skipped when the company name is followed by another capitalised word that is not a legal suffix and is not explained by the domain. For example, "Converge Resources" and "Converge Technologies" are skipped, but "Converge Insurance" is kept for `convergeins.com`. Job listings, company size, G2 (title and link) and LinkedIn contacts all use it. The contact note says how many were skipped.
+
+**Converge after re-research:**
+- Site `convergeins.com`; no job listings, size or G2 found; careers page read; no compliance badge.
+- Score **49 (Cold)**, still ICP-fit (the cut-off is 40), now rank 6 of 6 in run 1.
+- Primary contact **Thomas Kang, CEO** (Hunter, `{f}{last}` pattern, accept_all). Sam Griffen, who lists himself as Co-Founder & CTO at Converge (LinkedIn), is saved as the second contact. His link to Converge Insurance is not confirmed.
+- Old drafts 4–7 discarded; new draft 8 written to Thomas. Nothing was sent.
+- Backup before the change: `data/backups/leads-before-converge-reresearch-2026-12-22.db`. Neon still holds the old data and needs a re-copy.
+
+**Reply guardrail fixes found by re-running the reply-email eval on the clean data:**
+- **Handoff reason.** The model had labelled a cold, twice-declined lead `hot_lead_declined`. Code already knows why it hands off, so the writer now overwrites that field with code's reason. The handoff prompt (now version 1.1) also forbids guessed dates and renewal windows.
+- **Money amounts.** "Companies up to $5B in revenue" was blocked as pricing. A $-style amount is now allowed only if it also appears in the lead's own evidence. Sprinto evidence never counts, and any other amount in the same draft still blocks it.
+- **Company name in a question.** "Is any deal at Converge waiting on SOC 2?" was blocked for having no evidence id. A sentence that ends in "?" is no longer counted as a claim; statements still need an id.
+
+**Eval after the fixes:** 12/12 components, 35/35 metrics, 110/110 cases. The second-model verifier is now 3/3. These re-runs used 24 model calls (about $0.025).

@@ -23,7 +23,8 @@ Hi <first name>,
 4. Proof: one more APPROVED FACT, such as how many companies use Sprinto (cited).
 5. The call to action, exactly as given.
 Best,
-<sender name>"""
+<sender name>
+<sender title>"""
 PROBLEM_LINE = ("At this stage, audit evidence work usually lands on one or two people just as larger customers "
                 "start asking for security reports.")
 
@@ -48,9 +49,11 @@ Hard rules:
 - Plain text. Greeting with the first name. Body under 120 words. One ask.
 - Every factual statement about {company} or Sprinto must appear in "claims" with the evidence id it comes from.
 - Never invent numbers, customers, names, funding details or certifications. No flattery. No fake urgency.
-- Do not add a signature footer, unsubscribe line or postal address: they are added later.
+- Do not add an unsubscribe line or postal address: they are added later.
+- Do not put evidence ids like [funding#0] in the email itself: ids go only in "claims".
+- End the email with exactly this sign-off, each part on its own line: "Best,", "{sender_name}", "{sender_title}".
 
-Return JSON: {{"subject": "<max 7 words>", "body": "<the email, ending with the sign-off '{sender_name}'>",
+Return JSON: {{"subject": "<max 7 words>", "body": "<the email, ending with the sign-off>",
 "claims": [{{"text": "<the sentence or phrase from the email>", "evidence_id": "<id from the lists above>"}}]}}"""
 
 
@@ -60,6 +63,27 @@ def _first_name(contact: dict | None) -> str:
 
 
 lead_signal = retrieval.lead_signal
+
+
+# An evidence id the model left in the text, e.g. " [sprinto#0]" or "[compliance_hiring#roles]".
+CITATION_TAG = re.compile(r"[ \t]*\[[a-z_]+#(?:\d+|roles|status|areas)\]")
+CLOSING = re.compile(r"(?i)^(best|best regards|regards|kind regards|warm regards|thanks|thank you|cheers)[,.!]?$")
+
+
+def finish_body(body: str) -> str:
+    """Enforced in code, whatever the model wrote: no evidence ids in the text, and the email ends
+    with the sign-off "Best," / name / title (D111)."""
+    lines = CITATION_TAG.sub("", body or "").rstrip().split("\n")
+    name, title = settings.SENDER_NAME, settings.SENDER_TITLE
+    tail = [l.strip() for l in lines[-3:]]
+    if name in tail:                                   # the model signed: keep its closing word, fix what follows
+        i = len(lines) - len(tail) + tail.index(name)
+        lines = lines[:i + 1] + [title]
+    elif CLOSING.match(lines[-1].strip()):            # "Cheers," with no name: keep it, add name and title
+        lines += [name, title]
+    else:
+        lines += ["", "Best,", name, title]
+    return "\n".join(lines).strip()
 
 
 def _evidence_lines(index: dict, kinds=("prospect", "contact")) -> str:
@@ -120,7 +144,7 @@ def _template(company: dict, contact: dict | None, index: dict) -> dict:
         lines += ["", value.rstrip(".") + ", so the audit work does not sit with one person."]
     if proof:
         lines += ["", proof.rstrip(".") + "."]
-    lines += ["", settings.CALL_TO_ACTION, "", "Best,", settings.SENDER_NAME]
+    lines += ["", settings.CALL_TO_ACTION, "", "Best,", settings.SENDER_NAME, settings.SENDER_TITLE]
     out_claims = [{"text": s, "evidence_id": i} for s, i in keep]
     if value:
         out_claims.append({"text": value.rstrip("."), "evidence_id": "sprinto#0"})
@@ -160,8 +184,10 @@ def generate(company: dict, contact: dict | None, *, learning: bool = True, excl
     source = "llm"
     if not (isinstance(res, dict) and res.get("subject") and res.get("body")):
         res, source = _template(company, contact, index), "template"
-    subject, body = str(res["subject"]).strip(), str(res["body"]).strip()
+    subject = CITATION_TAG.sub("", str(res["subject"])).strip()
+    body = finish_body(str(res["body"]))
     claims = res.get("claims") if isinstance(res.get("claims"), list) else []
+    claims = [{**c, "text": CITATION_TAG.sub("", str(c.get("text") or "")).strip()} for c in claims if isinstance(c, dict)]
     chk = grounding.check(subject, body, [c for c in claims if isinstance(c, dict)], index, _allowed_extra(),
                           company["name"])
     return {"subject": subject, "body": body, "claims": chk["claims"], "check": chk, "source": source,

@@ -9,6 +9,7 @@
   python -m leadengine gmail-auth   connect your Gmail mailbox for sending (one-time browser sign-in)
   python -m leadengine check-replies  ask the email provider about replies and bounces now
   python -m leadengine learn-sim    offline learning simulation on dummy companies (disagreement over time)
+  python -m leadengine eval [--only KEY,KEY]   evals on the real model, judged by a second model (max 50 calls)
   python -m leadengine flow demo [--scenario NAME]   replies/follow-ups/booking lifecycle demo (temp DBs, no network)
   python -m leadengine flow tick    one engine pass now (replies, timers, sends)   [--dummy for data/dummy.db]
   python -m leadengine flow show <flow_id> | flow rebuild <flow_id> | flow health | flow digest
@@ -51,6 +52,8 @@ def main() -> None:
     ls = sub.add_parser("learn-sim", help="offline simulation: does the disagreement score fall as emails are sent?")
     ls.add_argument("--n", type=int, default=60, help="number of dummy companies")
     ls.add_argument("--seed", type=int, default=7)
+    ev = sub.add_parser("eval", help="evals for every step, real model + judge model (EVAL_MAX_CALLS, default 50)")
+    ev.add_argument("--only", default="", help="comma-separated section keys, e.g. funding,first_email")
     fl = sub.add_parser("flow", help="phase 4-5 flow engine: demo, tick, show, rebuild, health, digest")
     fsub = fl.add_subparsers(dest="flow_cmd", required=True)
     fd = fsub.add_parser("demo", help="lifecycle scenarios in temp databases (fake clock, inbox, calendar, sender)")
@@ -73,6 +76,11 @@ def main() -> None:
             print(e)
             sys.exit(2)
         sys.exit(0 if all(r["ok"] for r in res) else 1)
+
+    if args.cmd == "eval":
+        from .evals import runner
+        rep = runner.run(only=[x.strip() for x in args.only.split(",") if x.strip()] or None)
+        sys.exit(0 if not rep["summary"]["critical_failed"] else 1)
 
     if args.cmd == "learn-sim":
         from . import sim_learning

@@ -59,3 +59,26 @@ def mentions(result: dict, name: str) -> bool:
     """The result is about this company (name appears as a whole word in title or snippet)."""
     blob = f"{result.get('title', '')} {result.get('snippet', '')}".lower()
     return re.search(rf"(?<![a-z0-9]){re.escape(name.lower())}(?![a-z0-9])", blob) is not None
+
+
+# D113: a different company that starts with the same name ("Converge Resources", "Converge ICT",
+# "Converge Marketing Intelligence Platform" for Converge, the cyber insurtech at convergeins.com).
+_NOT_A_NAME = set("""inc llc ltd limited corp corporation co gmbh plc sa ag bv pty group hq team reviews review pros
+cons pricing alternatives features jobs job careers hiring ratings compare vs competitors linkedin overview profile
+employees company about official website home ai app io hq""".split())
+
+
+def namesake(text: str, name: str, domain: str = "") -> bool:
+    """True when `text` names another company: the name followed by a capitalised word that is not a legal
+    suffix or page word, and that the company's own domain does not explain ("Converge Insurance" is fine for
+    convergeins.com: the domain continues with "ins")."""
+    base = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    stem = re.sub(r"[^a-z0-9]", "", (domain or "").split(".")[0].lower())
+    extra = stem[len(base):] if base and stem.startswith(base) else ""
+    for m in re.finditer(rf"(?<![A-Za-z0-9])(?i:{re.escape(name)})[ \-]+([A-Z][A-Za-z0-9&]*)", text or ""):
+        word = m.group(1).lower()
+        if word in _NOT_A_NAME or (extra and word.startswith(extra)):
+            continue
+        return True
+    return False
+

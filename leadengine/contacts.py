@@ -46,8 +46,10 @@ def find_poc(company: str, domain: str, ev: dict, log=print) -> dict:
         found = _linkedin(company, LINKEDIN_LEADER_QUERY)
         if not any(_tier(p) and _tier(p)[0] <= 2 for p in people + found):
             found += _linkedin(company, LINKEDIN_EXEC_QUERY)
+        others = [p for p in found if search.namesake(p.get("title") or "", company, domain)]
+        found = [p for p in found if p not in others]   # "CTO at Converge Technologies" is someone else (D113)
         people += found
-        notes.append(f"LinkedIn search: {len(found)} people")
+        notes.append(f"LinkedIn search: {len(found)} people" + (f" ({len(others)} at a same-name company skipped)" if others else ""))
 
     site_people = [{"name": p["name"], "title": p["title"], "source": "Company website", "source_url": p["url"]}
                    for p in ev.get("_people", []) if works_here(p.get("title", ""), company)]

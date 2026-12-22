@@ -18,13 +18,13 @@ def collect(ev: dict, name: str, domain: str, log=print) -> list[dict]:
     if not search.enabled():
         return []
     entries = []
-    entries.append(_hiring(ev, name, log))
+    entries.append(_hiring(ev, name, log, domain))
     entries.append(_company(ev, name, domain, log))
-    entries.append(_g2(ev, name, log))
+    entries.append(_g2(ev, name, log, domain))
     return [e for e in entries if e]
 
 
-def _hiring(ev: dict, name: str, log) -> dict | None:
+def _hiring(ev: dict, name: str, log, domain: str = "") -> dict | None:
     results = search.search(HIRING_QUERY.format(name=name))
     if results is None:
         return None
@@ -32,6 +32,8 @@ def _hiring(ev: dict, name: str, log) -> dict | None:
     for r in results:
         if not search.mentions(r, name):
             continue
+        if search.namesake(f"{r['title']} {r['snippet']}", name, domain):
+            continue   # "... at Converge Resources": another company with the same first word (D113)
         if not re.search(r"indeed\.|linkedin\.com/jobs|wellfound\.com", r["link"]):
             continue
         title = TITLE_SPLIT.split(r["title"])[0].strip()
@@ -64,7 +66,7 @@ def _company(ev: dict, name: str, domain: str, log) -> dict | None:
         return None
     note = "no profile found"
     for r in results:
-        if not search.mentions(r, name):
+        if not search.mentions(r, name) or search.namesake(f"{r['title']} {r['snippet']}", name, domain):
             continue
         size = evidence.parse_size(r["snippet"]) or evidence.parse_size(r["title"])
         if size:
@@ -77,12 +79,15 @@ def _company(ev: dict, name: str, domain: str, log) -> dict | None:
             "note": note}
 
 
-def _g2(ev: dict, name: str, log) -> dict | None:
+def _g2(ev: dict, name: str, log, domain: str = "") -> dict | None:
     results = search.search(G2_QUERY.format(name=name))
     if results is None:
         return None
     note = "not listed"
     for r in results:
+        slug = r["link"].split("g2.com/products/", 1)[-1].split("/", 1)[0].replace("-", " ").title()
+        if search.namesake(f"{r['title']} {slug}", name, domain):
+            continue   # "Converge Marketing Intelligence Platform" is not Converge the insurtech (D113)
         if "g2.com/products/" in r["link"] and search.mentions(r, name):
             text = f"{r['title']} {r['snippet']}"
             evidence.set_bool(ev["b2b_software"], True, f"Listed on G2: {r['title']}", r["link"])

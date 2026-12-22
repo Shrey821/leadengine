@@ -228,7 +228,7 @@ def llm_draft(prompt: str) -> dict:
     name = re.search(r" at (.+?)\.\n", prompt).group(1)
     to = re.search(r" to (.+?), ", prompt).group(1)
     first = to.split()[0] if not to.startswith("the ") else name
-    sender = re.search(r"ending with the sign-off '(.+?)'", prompt).group(1)
+    sender = re.search(r'sign-off, each part on its own line: "[^"]*", "(.+?)"', prompt).group(1)   # D111 prompt
     cta = re.search(r'Call to action to end with: "(.+?)"', prompt).group(1)
     fact = ev.get("sprinto#0", "Sprinto automates compliance")
     exs = _examples(prompt)

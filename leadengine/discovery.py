@@ -163,7 +163,8 @@ def _ts(iso: str | None) -> float:
 # --- website resolution ----------------------------------------------------------
 STOP = set("""a an the and or of for to in on with by from its their our raises raised raise lands secures
 funding round series seed million billion led investment startup company platform new inc ai backed
-announces closes bags nabs gets this that as at is be""".split())
+announces closes bags nabs gets this that as at is be driven expand expands expansion grow growth global
+help helps leading based""".split())
 
 
 def _context_words(cand: dict) -> set[str]:
@@ -190,13 +191,16 @@ def resolve_website(cand: dict, log=print) -> str | None:
             return None
         if need_context and context:
             blob = (page.title + " " + page.text[:6000]).lower()
-            if not any(w in blob for w in context):
+            hits = [w for w in context if w in blob]
+            if len(hits) < min(2, len(context)):   # D113: one shared word ("driven") is not enough
                 log(f"    skipped {dom}: same name, but nothing on it matches the news ({', '.join(sorted(context)[:5])})")
                 return None
         log(f"    website: {page.final_url} (via {how})")
         return page.final_url
 
-    if url := check(cand.get("website_hint"), "LLM", need_context=False):
+    # D113: the model's guess must match the news too. It suggested converge.com (an electronics distributor)
+    # for Converge the cyber insurtech, and every signal after that came from the wrong company.
+    if url := check(cand.get("website_hint"), "LLM", need_context=True):
         return url
     if "techcrunch.com" in (cand.get("url") or ""):
         for link in _links_in_article(cand):

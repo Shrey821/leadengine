@@ -191,6 +191,32 @@ When a limit is reached, the thread is handed to you.
 - **No retry storms.** A step blocked by an outage is *deferred*: nothing changes, and it does not count as a failed attempt. A step that really fails 3 times goes to you. An email whose send result is unknown (a timeout) is never resent automatically; it is checked against Gmail's sent mail instead.
 - **LLM cache and budgets.** Identical prompts are answered from a 7-day cache at no token cost. Model calls are capped at 60 an hour, 300 a day and 12 per lead per day, and model calls never retry. Over budget or with the model down, the engine uses a rule-based template or holds the step for you; it never sends anything unchecked.
 
+## Evals: every step on the real model, graded by a judge
+
+```
+python -m leadengine eval                      # everything, at most 50 model calls (about $0.30)
+python -m leadengine eval --only funding,slots # some sections only
+```
+
+The unit tests (`tests/`) replace the model with scripted answers, so they show the code around the model is right. The evals call the real model, and a second model, the judge, grades what the writer wrote. Results: dashboard **More › Evals**, and `data/evals/latest.json` (one file per run in `data/evals/`).
+
+| Section | Step on the components map | How |
+|---|---|---|
+| Funding news filter | Input → Stage 1 rubric | 19 labelled headlines: Series A–C B2B kept; seed, pre-seed, pre-Series A, Series D, IPO, consumer, competitor, VC fund and stage-not-stated rejected |
+| First email | Draft → claim check | 5 real ICP leads; code checks claims, sign-off, evidence tags, CTA, length; the judge checks hallucination, structure, tone |
+| Reading replies | Reply → classify | 8 labelled replies on the model, plus opt-out, out-of-office and prompt injection caught by code |
+| Reply emails, guardrails, verifier | Draft reply → validate → verify | follow-up, answer, slot offer, handoff for a real lead; planted mistakes must be blocked; the verifier must block a planted guarantee |
+| Learning | Send → learn → retrieve | your real edits summarised and scored (judged); score grows with the edit; offline learning simulation |
+| Reading pages | Scraping loop → extract | 3 labelled pages; every quote must be on the page; testimonial customers must not become contacts |
+| Picking a time | Slot reply → book | replies to offered times; a time not offered is never booked |
+| Second reader, lead brief | Demo day; Score → summary | labelled replies; briefs judged against the saved evidence |
+| Rubric, contact choice, claim check | Score + POC; claim check | code only: known evidence gives known points; planted lies blocked |
+| End to end | Send → reply → book → CRM | 16 whole conversations on the scripted model, then one on the real model |
+
+Safety: the run uses a temporary copy of `data/leads.db` (deleted afterwards), clears the model cache in that copy so every answer is fresh, sends nothing, books nothing and makes no Serper or Hunter call. Labelled cases are made-up companies (`leadengine/evals/cases.py`).
+
+Settings (`evals.env`): `EVAL_JUDGE_MODEL` (default `glm-5.3-flash`, a different model from the writer so it does not grade itself) and `EVAL_MAX_CALLS` (default 50, writer and judge together; once reached, further calls are refused without touching the network). The judge prompt is `leadengine/evals/prompts/judge.md` (versioned).
+
 ## Where the data is
 
 Everything is stored in SQLite, in three datasets that never mix:

@@ -117,6 +117,11 @@ def create_app(with_scheduler: bool = True, with_flow: bool | None = None) -> Fa
                 "poc": rubric.POC_RUBRIC_TEXT, "min_icp_score": config.MIN_ICP_SCORE,
                 "stage1": "Series A–C · B2B software/SaaS · not a compliance-automation vendor · not seen before"}
 
+    @app.get("/api/evals")
+    def get_evals():
+        from .evals import runner
+        return {"latest": runner.latest(), "history": runner.history()}
+
     @app.get("/api/costs")
     def get_costs():
         from . import costs

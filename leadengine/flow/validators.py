@@ -346,10 +346,29 @@ def check_grounding(draft: dict, ctx: dict) -> list[dict]:
             cprobs.append(f"evidence id '{i}' belongs to another company")
     name = (_company(ctx).get("name") or "").strip()
     prospect_ids = [i for i in draft.get("claims_used") or [] if (idx.get(i) or {}).get("kind", "prospect") != "sprinto"]
-    if name and re.search(r"\b" + re.escape(name) + r"\b", text, re.I) and not prospect_ids:
+    stated = [x for x in re.split(r"(?<=[.!?])\s+", text) if re.search(r"\b" + re.escape(name) + r"\b", x, re.I)
+              and not x.rstrip().endswith("?")] if name else []
+    if stated and not prospect_ids:   # D113: naming them in a question ("Is any deal at X waiting?") is no claim
         cprobs.append(f"mentions {name} without an evidence id in claims_used")
     results.append(_res("claims", not cprobs, "; ".join(cprobs)))
     return results
+
+
+AMOUNT_RE = re.compile(r"[$€£₹¥]\s?(\d[\d,.]*\s?(?:mn|mln|million|bn|billion|m|b|k)?)\b", re.I)
+
+
+def _amounts_from_prospect(text: str, ctx: dict) -> bool:
+    """D113: "$25M Series B" or "companies up to $5B in revenue" are facts about the lead, not Sprinto pricing.
+    True only when every money amount in the text is a $-style amount that also appears in the lead's own
+    evidence (never Sprinto evidence); anything else still counts as pricing."""
+    from ..outreach.grounding import normalize_amounts
+    amounts = AMOUNT_RE.findall(text)
+    if not amounts or len(amounts) != len(CURRENCY_RE.findall(text)):
+        return False
+    src = " ".join(json.dumps(e, ensure_ascii=False, default=str) for e in evidence_index(ctx).values()
+                   if isinstance(e, dict) and e.get("kind", "prospect") != "sprinto")
+    src = normalize_amounts(src.replace(",", ""))
+    return all(normalize_amounts(a.replace(",", "")).strip() in src for a in amounts)
 
 
 # --- 3. forbidden content and links -----------------------------------------------------------------
@@ -366,7 +385,7 @@ def check_forbidden(draft: dict, ctx: dict) -> list[dict]:
         probs.append("contains an emoji")
     if "!" in text:
         probs.append("contains an exclamation mark")
-    if CURRENCY_RE.search(text) and not ctx.get("pricing_allowed"):
+    if CURRENCY_RE.search(text) and not ctx.get("pricing_allowed") and not _amounts_from_prospect(text, ctx):
         probs.append("mentions a price or currency amount (pricing is not shareable)")
     if draft.get("attachments"):
         probs.append("has attachments")

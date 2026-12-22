@@ -170,14 +170,16 @@ def _blocks_for(kind: str, ctx: dict) -> dict:
     else:  # handoff_summary
         b = {"thread": _thread_block(ctx.get("thread")), "evidence": _evidence_block(ctx),
              "score_and_reasons": ctx.get("score_and_reasons") or _lead_context(ctx),
-             "what_the_agent_tried": ctx.get("what_the_agent_tried") or "(not recorded)"}
+             "what_the_agent_tried": ctx.get("what_the_agent_tried") or "(not recorded)",
+             "handoff_reason": ctx.get("handoff_reason") or "other"}
     if kind in ("follow_up", "conversation") and style_txt:
         b["style_examples"] = style_txt
     return b
 
 
 TRUSTED_BLOCKS = {"product_facts", "role_playbook", "slot_count", "lead_timezone_known", "outcome",
-                  "lead_first_name_known", "thread_tone", "turn_number", "days_since_last_send", "classification"}
+                  "lead_first_name_known", "thread_tone", "turn_number", "days_since_last_send", "classification",
+                  "handoff_reason"}
 
 
 def build_prompt(kind: str, ctx: dict) -> tuple[str, str, str]:
@@ -381,6 +383,10 @@ def _from_model(kind: str, out: dict, ctx: dict) -> dict:
         d.update(opening=out.get("opening") or "", closing=out.get("closing") or "",
                  body=_booked_change_body(ctx["outcome"], out.get("opening") or "", out.get("closing") or ""))
     if kind == "handoff_summary":
+        # D113: code knows why it handed off; the model's guess is not kept (it once labelled a cold,
+        # twice-declined lead "hot_lead_declined").
+        out = {**out, "handoff_reason": ctx.get("handoff_reason")
+               if ctx.get("handoff_reason") in validators.HANDOFF_REASONS else "other"}
         d.update(summary=out, body=_handoff_text(out))
     return d
 

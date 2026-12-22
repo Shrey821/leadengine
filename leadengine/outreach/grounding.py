@@ -37,12 +37,33 @@ LABELS = {
 # Connective words that carry no checkable fact ("as you scale your platform").
 GENERIC = set("""scale scaling grow growing growth team teams customer customers client clients platform product
 products roles role work working help company business new now today recently noticed saw read see looks like
-seems hiring""".split()) - {"hiring"}
+seems hiring after since following serve serves serving offer offers offering provide provides providing support
+supports supporting""".split()) - {"hiring"}   # D112: connectives the evals showed failing true claims
+
+
+# Money amounts are written many ways ("$25M", "$25 mn", "25 million"). Spell the unit out
+# so a claim and its quote compare as the same words. Needs a digit right before the unit,
+# and a number that is not glued to a letter, so "Series B" and "B2B" are left alone.
+_AMOUNT = re.compile(r"(?<![a-z])(\d[\d,.]*?)\s*(mn|mln|million|m|bn|billion|b|k|thousand)\b")
+_UNIT = {"mn": "million", "mln": "million", "m": "million", "million": "million",
+         "bn": "billion", "b": "billion", "billion": "billion", "k": "thousand", "thousand": "thousand"}
+
+
+def normalize_amounts(text: str) -> str:
+    return _AMOUNT.sub(lambda m: f"{m.group(1)} {_UNIT[m.group(2)]}", (text or "").lower())
 
 
 def words(text: str) -> set[str]:
-    toks = re.findall(r"[a-z0-9]+", (text or "").lower())
+    toks = re.findall(r"[a-z0-9]+", normalize_amounts(text))
     return {t for t in toks if (len(t) > 1 or t.isdigit()) and t not in STOP}
+
+
+def _same_stem(w: str, pool: set[str]) -> bool:
+    """'extension' ~ 'extends', 'raised' ~ 'raises' (D112): a light stem match on the first 5 letters of
+    words of 5+ letters. Numbers never stem-match; they are checked on their own below."""
+    if len(w) < 5 or w.isdigit():
+        return False
+    return any(len(q) >= 5 and not q.isdigit() and q[:5] == w[:5] for q in pool)
 
 
 def _positive(v: dict) -> bool:
@@ -108,7 +129,7 @@ def check(subject: str, body: str, claims: list[dict], index: dict[str, dict], e
             cw = words(c["text"]) - GENERIC
             qw = words(ev["text"])
             topic = words(ev["label"]) | words(company_name)
-            covered = cw & (qw | topic)
+            covered = {w for w in cw if w in qw or w in topic or _same_stem(w, qw)}
             ok = bool(cw) and len(covered) / len(cw) >= 0.6 and (bool(cw & qw) or covered == cw)
             c.update(ok=ok, quote=ev["text"], url=ev["url"], label=ev["label"], kind=ev["kind"],
                      problem=None if ok else "claim does not match its quote")

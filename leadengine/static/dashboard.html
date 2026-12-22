@@ -222,6 +222,21 @@
     .lead { grid-template-columns: 30px 1fr; } .score { text-align: left; } .poc { grid-column: 2; }
     .grid2 { grid-template-columns: 1fr; } nav { display: none; } .prog { grid-column: 2; text-align: left; }
   }
+  /* Evals (D112) */
+  .ev-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 22px 0 26px; }
+  .ev-kpis div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .ev-kpis b { display: block; font-size: 20px; font-weight: 600; color: var(--ink); }
+  .ev-kpis span { font-size: 12px; color: var(--muted); }
+  .ev-ok { color: var(--good); font-weight: 600; } .ev-bad { color: var(--bad); font-weight: 600; } .ev-skip { color: var(--caution); font-weight: 600; }
+  .ev-card { margin-bottom: 14px; }
+  .ev-card .ev-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .ev-card .ev-head h3 { margin: 0; font-size: 14.5px; }
+  .ev-card table { margin-top: 12px; }
+  .ev-case { border-top: 1px solid var(--line-2); padding: 10px 0; font-size: 13px; }
+  .ev-case .ev-io { display: grid; grid-template-columns: 80px 1fr; gap: 2px 10px; margin-top: 4px; color: var(--ink-2); font-size: 12.5px; }
+  .ev-case .ev-io i { font-style: normal; color: var(--faint); }
+  .ev-judge { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 12.5px; }
+  .ev-judge b { font-weight: 600; }
 </style>
 <link rel="stylesheet" href="/static/flow.css?v=58">
 <link rel="stylesheet" href="/static/demoday.css?v=58">
@@ -244,6 +259,7 @@
         <button data-v="learning">Learning</button>
         <button data-v="runs">Runs</button>
         <button data-v="rubric">Rubric</button>
+        <button data-v="evals">Evals</button>
       </div></div>
   </nav>
   <div class="spacer"></div>
@@ -313,6 +329,12 @@
     <div style="height:24px"></div>
     <div id="runs"></div>
     <div id="runDetail"></div>
+  </section>
+
+  <section id="v-evals" hidden>
+    <h1>Evals</h1>
+    <div class="sub">Every step of the agent tested on the real model, with a second model as the judge. Run with <code>python -m leadengine eval</code> (at most 50 model calls, on a throwaway copy of the data: nothing is sent).</div>
+    <div id="evals"></div>
   </section>
 
   <section id="v-rubric" hidden>
@@ -661,7 +683,7 @@ async function renderOutreach(c) {
     html += `<div style="margin-top:12px"><input class="field" id="dSubj" value="${esc(d.subject)}" ${locked ? "disabled" : ""}></div>
       <div style="margin-top:8px"><textarea class="field" id="dBody" ${locked ? "disabled" : ""}>${esc(d.body)}</textarea></div>
       <div class="vers">v${d.version} · ${d.created_by === "human" ? "edited by you" : d.source === "template" ? "AI template (no LLM)" : "written by AI"} · ${esc(d.status)}
-        · the footer (signature, opt-out line, postal address) is added when sending · ${o.versions.length} version${o.versions.length > 1 ? "s" : ""}</div>
+        · the opt-out line and footer are added when sending · ${o.versions.length} version${o.versions.length > 1 ? "s" : ""}</div>
       ${o.disagreement ? `<div class="small" style="margin-top:6px">Your disagreement with the AI draft so far: <b class="num">${Math.round(o.disagreement.score)}</b>/100 · ${esc(o.disagreement.severity)}
         <span class="faint">· +${o.disagreement.words_added}/−${o.disagreement.words_removed} words, +${o.disagreement.lines_added}/−${o.disagreement.lines_removed} lines${o.disagreement.reasons.length ? " · " + esc(o.disagreement.reasons.join("; ")) : ""}</span></div>` : ""}
       ${d.held_reason ? `<div class="warn"><b>Held, claim check:</b> ${esc(d.held_reason)}</div>` : ""}
@@ -871,7 +893,7 @@ document.addEventListener("change", async e => {
   load();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#modal").innerHTML) $("#modal").innerHTML = ""; else closeDrawer(); } });
-const MORE = ["review", "handoffs", "progress", "learning", "runs", "rubric"];
+const MORE = ["review", "handoffs", "progress", "learning", "runs", "rubric", "evals"];
 function showView(v) {
   view = v;
   document.querySelectorAll("#nav [data-v]").forEach(x => x.classList.toggle("on", x.dataset.v === v));
@@ -882,6 +904,7 @@ function showView(v) {
   if (v === "learning") renderLearning();
   if (v === "top") renderTop();
   if (v === "costs") renderCosts();
+  if (v === "evals") renderEvals();
   if (window.DemoDay) DemoDay.show(v === "demoday");
   if (window.FlowUI) FlowUI.show(v);
   window.scrollTo(0, 0);
@@ -894,6 +917,64 @@ $("#sysPop").addEventListener("click", e => e.stopPropagation());
 document.addEventListener("click", () => { $("#moreMenu").hidden = true; $("#sysPop").hidden = true; });
 ["#q", "#fFit", "#fStatus"].forEach(s => $(s).addEventListener("input", renderAll));
 $("#runBtn").onclick = async () => { try { await api("/api/runs", {method: "POST"}); } catch (e) { alert(e.message); } load(); };
+
+// --- Evals (D112) ---------------------------------------------------------------------------------
+const evMark = ok => ok === true ? `<span class="ev-ok">✓ Pass</span>` : ok === false ? `<span class="ev-bad">✗ Fail</span>` : `<span class="ev-skip">– Not run</span>`;
+function evJudge(v) {
+  if (!v) return "";
+  const head = v.pass == null ? `Judge unavailable` : `Judge (${esc(v.judge || "")}): <b>${v.score ?? "?"}/5</b> · ${v.pass ? "good to use" : "not good enough"}`;
+  return `<div class="ev-judge">${head}<div style="margin-top:4px">${esc(v.reason || "")}</div>
+    ${(v.hallucinations || []).length ? `<div class="ev-bad" style="margin-top:4px">Hallucinated: ${v.hallucinations.map(h => "“" + esc(h) + "”").join(", ")}</div>` : ""}
+    ${(v.problems || []).length ? `<ul class="plain small muted" style="margin:4px 0 0">${v.problems.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</div>`;
+}
+function evCase(c) {
+  return `<div class="ev-case">${evMark(c.pass)} <b style="font-weight:550">${esc(c.name)}</b>
+    <div class="ev-io"><i>Expected</i><span>${esc(c.expected || "")}</span><i>Got</i><span>${esc(c.got || "")}</span>
+    ${c.detail ? `<i>Detail</i><span>${esc(c.detail)}</span>` : ""}</div>
+    ${c.output ? `<pre class="mail" style="margin-top:8px">${esc(c.output)}</pre>` : ""}${evJudge(c.judge)}</div>`;
+}
+async function renderEvals() {
+  const box = $("#evals");
+  box.innerHTML = `<div class="small muted">Loading…</div>`;
+  let d; try { d = await api("/api/evals"); } catch (e) { box.innerHTML = `<div class="notice alert">${esc(e.message)}</div>`; return; }
+  const r = d.latest;
+  if (!r) { box.innerHTML = `<div class="notice">No eval run yet. Run <code>python -m leadengine eval</code>, then open this tab again.</div>`; return; }
+  const S = r.summary, B = r.budget;
+  const comps = r.components || [];
+  let html = `<div class="ev-kpis">
+    <div><b>${S.components_passed}/${S.components}</b><span>components passed</span></div>
+    <div><b>${S.metrics_passed}/${S.metrics}</b><span>metrics on target</span></div>
+    <div><b>${S.cases_passed}/${S.cases}</b><span>test cases passed</span></div>
+    <div><b>${B.calls}<span style="font-size:13px;color:var(--faint)"> / ${B.max_calls}</span></b><span>model calls used</span></div>
+    <div><b>${usd(r.cost_usd)}</b><span>cost of this run</span></div>
+    <div><b>${esc(day(r.run_at))}</b><span>${esc(time(r.run_at))} · ${Math.round(r.duration_s)} s</span></div></div>
+    <div class="small muted" style="margin:-12px 0 20px">Writer: <b>${esc(r.models.writer)}</b> · Judge: <b>${esc(r.models.judge)}</b> · Data: ${esc(r.data)}
+      · calls: ${Object.entries(B.by_model || {}).map(([m, n]) => `${n} ${esc(m)}`).join(", ")}</div>`;
+  if ((r.carried_over || []).length) html += `<div class="notice">This run re-tested only the changed sections. The other ${r.carried_over.length} section${r.carried_over.length > 1 ? "s" : ""} show their latest results from earlier runs (${r.carried_over.reduce((a, c) => a + c.calls, 0)} calls then), each marked “earlier run” with its time below.</div>`;
+  if (S.critical_failed.length) html += `<div class="notice alert"><b>Critical checks that failed:</b><ul class="plain">${S.critical_failed.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  // overview table
+  html += `<table><thead><tr><th>Component</th><th>Step on the components map</th><th>Tested with</th><th class="num">Calls</th><th>Result</th></tr></thead><tbody>${comps.map(c =>
+    `<tr style="cursor:pointer" onclick="document.getElementById('ev-${c.key}').scrollIntoView({behavior:'smooth'})"><td><b style="font-weight:550">${esc(c.title)}</b></td><td class="small muted">${esc(c.step)}</td>
+     <td class="small">${esc(c.uses)}</td><td class="num">${c.calls}</td><td>${c.error && !c.metrics.length ? `<span class="ev-skip">– Skipped</span>` : evMark(c.pass)}</td></tr>`).join("")}</tbody></table>`;
+  // samples written by the AI, with the judge's verdict, for checking by hand
+  const samples = comps.flatMap(c => c.cases.filter(x => x.output && x.judge).map(x => ({...x, comp: c.title})));
+  if (samples.length) html += `<div class="sec"><h4>Written by the AI, graded by the judge: check them yourself</h4>${samples.map(x =>
+    `<details class="fold"><summary>${evMark(x.pass)} ${esc(x.comp)}: ${esc(x.name)} · judge ${x.judge.score ?? "?"}/5</summary>${evCase(x)}</details>`).join("")}</div>`;
+  // every component in full
+  html += `<div class="sec"><h4>Every component</h4>${comps.map(c => `<div class="card ev-card" id="ev-${c.key}">
+    <div class="ev-head"><h3>${esc(c.title)}</h3>${c.error && !c.metrics.length ? `<span class="ev-skip">– Skipped</span>` : evMark(c.pass)}${c.carried_from ? `<span class="pill">earlier run · ${esc(day(c.carried_from))} ${esc(time(c.carried_from))}</span>` : ""}
+      <span class="pill">${esc(c.uses)}</span><span class="small faint">${esc(c.step)} · ${c.calls} model call${c.calls === 1 ? "" : "s"}</span></div>
+    <div class="small muted" style="margin-top:6px">${esc(c.what)}</div>
+    ${c.metrics.length ? `<table><thead><tr><th>Metric</th><th class="num">Result</th><th class="num">Target</th><th></th></tr></thead><tbody>${c.metrics.map(m =>
+      `<tr><td>${esc(m.label)}${m.critical ? ` <span class="pill">must pass</span>` : ""}</td><td class="num">${esc(m.value)}</td><td class="num">${esc(m.target)}</td><td>${evMark(m.pass)}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${c.error ? `<div class="notice" style="margin:10px 0 0">${esc(c.error)}</div>` : ""}
+    ${(c.notes || []).filter(n => !n.startsWith("Traceback")).map(n => `<div class="small muted" style="margin-top:8px">${esc(n)}</div>`).join("")}
+    ${c.cases.length ? `<details class="fold"><summary>${c.cases.filter(x => x.pass).length}/${c.cases.length} cases passed: show every case</summary>${c.cases.map(evCase).join("")}</details>` : ""}
+  </div>`).join("")}</div>`;
+  if ((d.history || []).length > 1) html += `<div class="sec"><h4>Earlier runs</h4><table><thead><tr><th>Run</th><th class="num">Components</th><th class="num">Metrics</th><th class="num">Cases</th><th class="num">Calls</th><th class="num">Cost</th></tr></thead><tbody>${d.history.map(h =>
+    `<tr><td>${esc(day(h.run_at))} ${esc(time(h.run_at))}</td><td class="num">${h.components_passed}/${h.components}</td><td class="num">${h.metrics_passed}/${h.metrics}</td><td class="num">${h.cases_passed}/${h.cases}</td><td class="num">${h.calls}</td><td class="num">${usd(h.cost_usd)}</td></tr>`).join("")}</tbody></table></div>`;
+  box.innerHTML = html;
+}
 
 load();
 setInterval(async () => {

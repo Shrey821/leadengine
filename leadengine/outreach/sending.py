@@ -12,8 +12,8 @@ OUTCOME_RANK = {"sent": 0, "delivered": 1, "replied": 2, "bounced": 3, "complain
 
 def footer() -> str:
     address = f"\n{settings.POSTAL_ADDRESS}" if settings.POSTAL_ADDRESS else ""
-    return (f"--\n{settings.SENDER_NAME}\n{settings.SENDER_TITLE}\n\n{settings.OPT_OUT_LINE}\n"
-            f"{settings.OUTREACH_FOOTER}{address}")
+    # The name and title are in the draft's own sign-off (D111), so the footer no longer repeats them.
+    return f"{settings.OPT_OUT_LINE}\n{settings.OUTREACH_FOOTER}{address}"
 
 
 def compose(draft: dict) -> str:
