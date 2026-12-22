@@ -61,6 +61,7 @@
   .run:disabled { background: var(--faint); cursor: default; }
 
   main { max-width: 1120px; margin: 0 auto; padding: 40px 32px 80px; }
+  body.dd-wide main { max-width: 1440px; padding-top: 24px; }
   h1 { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin: 0; }
   .sub { margin-top: 6px; color: var(--muted); }
   .funnel { margin: 22px 0 30px; display: flex; flex-wrap: wrap; gap: 6px 0; color: var(--muted); font-size: 13px; }
@@ -222,7 +223,8 @@
     .grid2 { grid-template-columns: 1fr; } nav { display: none; } .prog { grid-column: 2; text-align: left; }
   }
 </style>
-<link rel="stylesheet" href="/static/flow.css?v=57">
+<link rel="stylesheet" href="/static/flow.css?v=58">
+<link rel="stylesheet" href="/static/demoday.css?v=58">
 </head>
 <body>
 <div class="bar"><div class="bar-in">
@@ -233,6 +235,7 @@
     <button data-v="calendar">Calendar<span class="fl-badge"></span></button>
     <button data-v="all">Companies</button>
     <button data-v="costs">Costs</button>
+    <button data-v="demoday">Demo day dashboard</button>
     <div class="more"><button data-more>More<span class="fl-badge"></span> ▾</button>
       <div class="menu" id="moreMenu" hidden>
         <button data-v="review">Review queue<span class="fl-badge"></span></button>
@@ -294,6 +297,8 @@
     </div>
     <div id="all"></div>
   </section>
+
+  <section id="v-demoday" hidden><div id="demoday"></div></section>
 
   <section id="v-costs" hidden>
     <h1>Costs</h1>
@@ -877,6 +882,7 @@ function showView(v) {
   if (v === "learning") renderLearning();
   if (v === "top") renderTop();
   if (v === "costs") renderCosts();
+  if (window.DemoDay) DemoDay.show(v === "demoday");
   if (window.FlowUI) FlowUI.show(v);
   window.scrollTo(0, 0);
 }
@@ -899,6 +905,7 @@ setInterval(async () => {
 // replies are checked by the server every minute; keep the Progress tab current without clicking
 setInterval(() => { if (!document.hidden && !$("#v-progress").hidden) load(); }, 60000);
 </script>
-<script src="/static/flow.js?v=57"></script>
+<script src="/static/flow.js?v=58"></script>
+<script src="/static/demoday.js?v=58"></script>
 </body>
 </html>

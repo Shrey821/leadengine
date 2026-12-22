@@ -93,6 +93,8 @@ def create_app(with_scheduler: bool = True, with_flow: bool | None = None) -> Fa
     app.include_router(outreach_router)
     from .flow.api import router as flow_router
     app.include_router(flow_router)
+    from .demoday import router as demo_router
+    app.include_router(demo_router)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/", response_class=HTMLResponse)

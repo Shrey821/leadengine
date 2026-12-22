@@ -730,3 +730,34 @@ Runs before metering (#1 and #2) only have their Serper query counts (from run s
   - The contacts are marked `email_status='example'` ("example contact" in the UI) and `email_source='example (no lookup)'`.
   - Run #2 was re-ranked by score: Defendify, NuPlay AI, Enmacc.
   - Applied to both `data/leads.db` and Neon, so the two stay in sync.
+
+## D109 — Demo day dashboard tab
+
+A **Demo day dashboard** tab in the top bar opens one live board, laid out like the demo-day brief. It refreshes every 4 seconds with no page reload. The panels:
+
+1. **ICP-fit companies.** Every run, ranked by score. Each row has the reasons and up to two source links from the stored evidence, the contact, their title and email. A "Demo only" badge shows while every send is redirected.
+2. **Review and send.** Reply drafts waiting for review come first. Then the first email for each ICP-fit company that has no conversation yet, with "Draft first email" when none exists.
+   - Edit and "Approve and send" use the existing endpoints (`/api/flow/review/*`, `/api/drafts/*`), so the demo redirect, the checks and the exactly-once outbox all still apply.
+   - A held draft shows its reasons and asks before sending anyway.
+3. **Counters.**
+   - Emails sent and replies received count only conversation mail, not the unrelated inbox mail stored with an empty `flow_id`.
+   - Meetings booked.
+   - Average agent reply time: from the moment the agent picked a reply up to its draft being ready.
+4. **Conversations and the full email chain.** Inbound mail is shown without the quoted history; outbound without the demo-redirect banner.
+5. **Agent's reading of the last reply.**
+   - Label, mapped to Interested / Needs more info / Hesitant / Not interested, or Unclear.
+   - The other labels, and the classifier's one-line reason.
+   - The exact words that decided it: a word-for-word quote, checked against the reply.
+6. **Action log**, built from `thread_events`.
+7. **Meetings**, in IST, with whether the invite went out.
+8. **Disagreement score.**
+   - A second reader (`flow/prompts/second_reader.md` v1) labels each reply without seeing the agent's label.
+   - Score = distance between the two labels on one scale: interested 1, needs more info 0.67, unclear 0.5, hesitant 0.33, not interested 0. So 0 = same reading and 1 = opposite.
+   - The chart marks replies above the 0.5 review line.
+   - Readings are stored once per message in the new `reply_readings` table, in a background thread. With no model configured, a keyword reader stands in and is labelled "keyword rules".
+
+Files: `leadengine/demoday.py` (`/api/demo/board`, `/api/demo/thread/{id}`), `static/demoday.js`, `static/demoday.css` (all scoped under `.dd`).
+
+Checked on a copy of the real data:
+- the second reader scored the three Defendify replies 0, 0 and 0.17;
+- draft, edit, and send through the dry-run provider moved Converge into Conversations and the action log, and raised Emails sent to 6.
