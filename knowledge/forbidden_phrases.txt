@@ -1,0 +1,85 @@
+# Forbidden phrases: a draft that contains any of these (case-insensitive) is held for a person.
+# Editable by Arnav. One phrase per line. Lines starting with # are comments.
+# A line starting with "re:" is a regular expression, e.g. re:\bact now\b
+
+# guarantees and promised outcomes
+guarantee
+guaranteed
+100%
+you will pass
+you'll pass
+pass your audit
+risk-free
+risk free
+no risk
+in just days
+overnight
+
+# urgency
+act now
+urgent
+urgently
+limited time
+limited-time
+last chance
+don't miss
+before it's too late
+expires
+hurry
+asap
+right away
+time is running out
+only a few spots
+
+# flattery openers
+hope this finds you well
+hope this email finds you well
+hope you're doing well
+hope you are doing well
+i love what you
+i'm a huge fan
+big fan of
+impressive work
+congrats on your amazing
+i was blown away
+
+# nagging and guilt
+just bumping
+bumping this
+just following up
+just checking in
+circling back
+following up again
+as per my last email
+did you get a chance
+i haven't heard back
+you must be busy
+sorry to bother
+
+# pretending we spoke
+as we discussed
+as discussed
+great speaking with you
+great chatting
+per our conversation
+
+# competitor attacks
+better than vanta
+better than drata
+unlike vanta
+unlike drata
+re:\b(vanta|drata|secureframe|thoropass|scrut)\b.{0,40}\b(worse|bad|terrible|outdated|clunky|expensive)\b
+
+# pricing and contracts (pricing is not shareable: hand to a person)
+discount
+free trial
+re:\bpric(e|es|ing)\b
+per seat
+per month
+per year
+contract terms
+
+# attachments
+attached
+attachment
+see the deck

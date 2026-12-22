@@ -1,0 +1,215 @@
+{
+ "prompt": "handoff",
+ "cases": [
+  {
+   "name": "handoff: limit_reached",
+   "kind": "handoff_summary",
+   "ctx": {
+    "handoff_reason": "limit_reached",
+    "score_and_reasons": [
+     "score 80, Hot",
+     "compliance hiring"
+    ]
+   },
+   "model_output": {
+    "headline": "Dana Lee at Acme: limit_reached",
+    "who": "Dana Lee, Head of Compliance, Acme",
+    "why_qualified": [
+     "Hiring a Compliance Manager"
+    ],
+    "where_it_stands": "Agreed to talk, no slot picked",
+    "last_message": "Sounds good",
+    "what_they_care_about": [
+     "SOC 2 audit"
+    ],
+    "objections": [],
+    "suggested_next_move": "Offer two times by phone",
+    "do_not": [
+     "Do not quote pricing"
+    ],
+    "handoff_reason": "limit_reached"
+   },
+   "expected_keys": [
+    "headline",
+    "who",
+    "why_qualified",
+    "where_it_stands",
+    "last_message",
+    "what_they_care_about",
+    "objections",
+    "suggested_next_move",
+    "do_not",
+    "handoff_reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "handoff: risk_flag",
+   "kind": "handoff_summary",
+   "ctx": {
+    "handoff_reason": "risk_flag",
+    "score_and_reasons": [
+     "score 80, Hot",
+     "compliance hiring"
+    ]
+   },
+   "model_output": {
+    "headline": "Dana Lee at Acme: risk_flag",
+    "who": "Dana Lee, Head of Compliance, Acme",
+    "why_qualified": [
+     "Hiring a Compliance Manager"
+    ],
+    "where_it_stands": "Agreed to talk, no slot picked",
+    "last_message": "Sounds good",
+    "what_they_care_about": [
+     "SOC 2 audit"
+    ],
+    "objections": [],
+    "suggested_next_move": "Offer two times by phone",
+    "do_not": [
+     "Do not quote pricing"
+    ],
+    "handoff_reason": "risk_flag"
+   },
+   "expected_keys": [
+    "headline",
+    "who",
+    "why_qualified",
+    "where_it_stands",
+    "last_message",
+    "what_they_care_about",
+    "objections",
+    "suggested_next_move",
+    "do_not",
+    "handoff_reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "handoff: hot_lead_declined",
+   "kind": "handoff_summary",
+   "ctx": {
+    "handoff_reason": "hot_lead_declined",
+    "score_and_reasons": [
+     "score 80, Hot",
+     "compliance hiring"
+    ]
+   },
+   "model_output": {
+    "headline": "Dana Lee at Acme: hot_lead_declined",
+    "who": "Dana Lee, Head of Compliance, Acme",
+    "why_qualified": [
+     "Hiring a Compliance Manager"
+    ],
+    "where_it_stands": "Agreed to talk, no slot picked",
+    "last_message": "Sounds good",
+    "what_they_care_about": [
+     "SOC 2 audit"
+    ],
+    "objections": [],
+    "suggested_next_move": "Offer two times by phone",
+    "do_not": [
+     "Do not quote pricing"
+    ],
+    "handoff_reason": "hot_lead_declined"
+   },
+   "expected_keys": [
+    "headline",
+    "who",
+    "why_qualified",
+    "where_it_stands",
+    "last_message",
+    "what_they_care_about",
+    "objections",
+    "suggested_next_move",
+    "do_not",
+    "handoff_reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "handoff: no_confirmation",
+   "kind": "handoff_summary",
+   "ctx": {
+    "handoff_reason": "no_confirmation",
+    "score_and_reasons": [
+     "score 80, Hot",
+     "compliance hiring"
+    ]
+   },
+   "model_output": {
+    "headline": "Dana Lee at Acme: no_confirmation",
+    "who": "Dana Lee, Head of Compliance, Acme",
+    "why_qualified": [
+     "Hiring a Compliance Manager"
+    ],
+    "where_it_stands": "Agreed to talk, no slot picked",
+    "last_message": "Sounds good",
+    "what_they_care_about": [
+     "SOC 2 audit"
+    ],
+    "objections": [],
+    "suggested_next_move": "Offer two times by phone",
+    "do_not": [
+     "Do not quote pricing"
+    ],
+    "handoff_reason": "no_confirmation"
+   },
+   "expected_keys": [
+    "headline",
+    "who",
+    "why_qualified",
+    "where_it_stands",
+    "last_message",
+    "what_they_care_about",
+    "objections",
+    "suggested_next_move",
+    "do_not",
+    "handoff_reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "handoff: unclear",
+   "kind": "handoff_summary",
+   "ctx": {
+    "handoff_reason": "unclear",
+    "score_and_reasons": [
+     "score 80, Hot",
+     "compliance hiring"
+    ]
+   },
+   "model_output": {
+    "headline": "Dana Lee at Acme: unclear",
+    "who": "Dana Lee, Head of Compliance, Acme",
+    "why_qualified": [
+     "Hiring a Compliance Manager"
+    ],
+    "where_it_stands": "Agreed to talk, no slot picked",
+    "last_message": "Sounds good",
+    "what_they_care_about": [
+     "SOC 2 audit"
+    ],
+    "objections": [],
+    "suggested_next_move": "Offer two times by phone",
+    "do_not": [
+     "Do not quote pricing"
+    ],
+    "handoff_reason": "unclear"
+   },
+   "expected_keys": [
+    "headline",
+    "who",
+    "why_qualified",
+    "where_it_stands",
+    "last_message",
+    "what_they_care_about",
+    "objections",
+    "suggested_next_move",
+    "do_not",
+    "handoff_reason"
+   ],
+   "expect_valid": true
+  }
+ ]
+}

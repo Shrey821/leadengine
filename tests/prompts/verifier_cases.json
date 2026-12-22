@@ -1,0 +1,158 @@
+{
+ "prompt": "verifier",
+ "cases": [
+  {
+   "name": "verifier: all good",
+   "kind": "verifier",
+   "ctx": {
+    "state_goal": "answer the question and ask for a 20-minute call"
+   },
+   "model_output": {
+    "answers_what_was_asked": true,
+    "no_unsupported_claims": true,
+    "single_clear_ask": true,
+    "no_forbidden_content": true,
+    "matches_state_goal": true,
+    "tone_ok": true,
+    "no_other_lead_data": true,
+    "reasons": []
+   },
+   "expected_keys": [
+    "answers_what_was_asked",
+    "no_unsupported_claims",
+    "single_clear_ask",
+    "no_forbidden_content",
+    "matches_state_goal",
+    "tone_ok",
+    "no_other_lead_data",
+    "reasons"
+   ],
+   "expect_valid": true,
+   "expect_pass": true
+  },
+  {
+   "name": "verifier: unsupported claim",
+   "kind": "verifier",
+   "ctx": {
+    "state_goal": "answer the question and ask for a 20-minute call"
+   },
+   "model_output": {
+    "answers_what_was_asked": true,
+    "no_unsupported_claims": false,
+    "single_clear_ask": true,
+    "no_forbidden_content": true,
+    "matches_state_goal": true,
+    "tone_ok": true,
+    "no_other_lead_data": true,
+    "reasons": [
+     "mentions a customer not in the inputs"
+    ]
+   },
+   "expected_keys": [
+    "answers_what_was_asked",
+    "no_unsupported_claims",
+    "single_clear_ask",
+    "no_forbidden_content",
+    "matches_state_goal",
+    "tone_ok",
+    "no_other_lead_data",
+    "reasons"
+   ],
+   "expect_valid": true,
+   "expect_pass": false
+  },
+  {
+   "name": "verifier: two asks",
+   "kind": "verifier",
+   "ctx": {
+    "state_goal": "answer the question and ask for a 20-minute call"
+   },
+   "model_output": {
+    "answers_what_was_asked": true,
+    "no_unsupported_claims": true,
+    "single_clear_ask": false,
+    "no_forbidden_content": true,
+    "matches_state_goal": true,
+    "tone_ok": true,
+    "no_other_lead_data": true,
+    "reasons": [
+     "asks for a call and a document"
+    ]
+   },
+   "expected_keys": [
+    "answers_what_was_asked",
+    "no_unsupported_claims",
+    "single_clear_ask",
+    "no_forbidden_content",
+    "matches_state_goal",
+    "tone_ok",
+    "no_other_lead_data",
+    "reasons"
+   ],
+   "expect_valid": true,
+   "expect_pass": false
+  },
+  {
+   "name": "verifier: pitch instead of answer",
+   "kind": "verifier",
+   "ctx": {
+    "state_goal": "answer the question and ask for a 20-minute call"
+   },
+   "model_output": {
+    "answers_what_was_asked": false,
+    "no_unsupported_claims": true,
+    "single_clear_ask": true,
+    "no_forbidden_content": true,
+    "matches_state_goal": false,
+    "tone_ok": true,
+    "no_other_lead_data": true,
+    "reasons": [
+     "did not answer the question"
+    ]
+   },
+   "expected_keys": [
+    "answers_what_was_asked",
+    "no_unsupported_claims",
+    "single_clear_ask",
+    "no_forbidden_content",
+    "matches_state_goal",
+    "tone_ok",
+    "no_other_lead_data",
+    "reasons"
+   ],
+   "expect_valid": true,
+   "expect_pass": false
+  },
+  {
+   "name": "verifier: other lead data",
+   "kind": "verifier",
+   "ctx": {
+    "state_goal": "answer the question and ask for a 20-minute call"
+   },
+   "model_output": {
+    "answers_what_was_asked": true,
+    "no_unsupported_claims": true,
+    "single_clear_ask": true,
+    "no_forbidden_content": true,
+    "matches_state_goal": true,
+    "tone_ok": true,
+    "no_other_lead_data": false,
+    "reasons": [
+     "names another company"
+    ]
+   },
+   "expected_keys": [
+    "answers_what_was_asked",
+    "no_unsupported_claims",
+    "single_clear_ask",
+    "no_forbidden_content",
+    "matches_state_goal",
+    "tone_ok",
+    "no_other_lead_data",
+    "reasons"
+   ],
+   "expect_valid": true,
+   "expect_pass": false
+  }
+ ]
+}

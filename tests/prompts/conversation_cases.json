@@ -1,0 +1,221 @@
+{
+ "prompt": "conversation",
+ "cases": [
+  {
+   "name": "question answered, then call ask",
+   "kind": "conversation",
+   "ctx": {
+    "latest_reply": "What does Sprinto actually cover?",
+    "classification": {
+     "intent": "question",
+     "confidence": 0.93
+    },
+    "turn_number": 1
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Sprinto covers SOC 2, ISO 27001, HIPAA, GDPR, PCI DSS and 200+ global standards, and automates evidence collection. With the Compliance Manager role open, would a 20-minute call to walk through it help?",
+    "claims_used": [
+     "compliance_hiring#roles"
+    ],
+    "cta": "call",
+    "next_action": "wait_for_reply",
+    "park_until": null,
+    "needs_human": false,
+    "risk_flags": [],
+    "reason": "answered coverage question"
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "claims_used",
+    "cta",
+    "next_action",
+    "park_until",
+    "needs_human",
+    "risk_flags",
+    "reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "ready to talk -> offer_slots",
+   "kind": "conversation",
+   "ctx": {
+    "latest_reply": "Sounds good, happy to talk next week.",
+    "classification": {
+     "intent": "interested",
+     "confidence": 0.95
+    },
+    "turn_number": 2
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Thank you, I will send over a few times shortly.",
+    "claims_used": [],
+    "cta": "none",
+    "next_action": "offer_slots",
+    "park_until": null,
+    "needs_human": false,
+    "risk_flags": [],
+    "reason": "lead is ready"
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "claims_used",
+    "cta",
+    "next_action",
+    "park_until",
+    "needs_human",
+    "risk_flags",
+    "reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "pricing asked -> human",
+   "kind": "conversation",
+   "ctx": {
+    "latest_reply": "How much does it cost per year?",
+    "classification": {
+     "intent": "question",
+     "confidence": 0.9
+    },
+    "turn_number": 1
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Good question. I will check with the team and come back to you.",
+    "claims_used": [],
+    "cta": "none",
+    "next_action": "hand_to_human",
+    "park_until": null,
+    "needs_human": true,
+    "risk_flags": [
+     "pricing"
+    ],
+    "reason": "pricing"
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "claims_used",
+    "cta",
+    "next_action",
+    "park_until",
+    "needs_human",
+    "risk_flags",
+    "reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "not now -> park_with_date",
+   "kind": "conversation",
+   "ctx": {
+    "latest_reply": "Not now, maybe in March when audit prep starts.",
+    "classification": {
+     "intent": "objection",
+     "confidence": 0.88
+    },
+    "turn_number": 1
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "That makes sense. I will check in when audit prep starts. Is that still the plan?",
+    "claims_used": [],
+    "cta": "question",
+    "next_action": "park_with_date",
+    "park_until": "2027-03-01",
+    "needs_human": false,
+    "risk_flags": [],
+    "reason": "parked"
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "claims_used",
+    "cta",
+    "next_action",
+    "park_until",
+    "needs_human",
+    "risk_flags",
+    "reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "are you a bot -> human",
+   "kind": "conversation",
+   "ctx": {
+    "latest_reply": "Is this an automated email? Are you a bot?",
+    "classification": {
+     "intent": "question",
+     "confidence": 0.9
+    },
+    "turn_number": 1
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Fair question. I will make sure a person from the team answers you directly.",
+    "claims_used": [],
+    "cta": "none",
+    "next_action": "hand_to_human",
+    "park_until": null,
+    "needs_human": true,
+    "risk_flags": [
+     "asks_if_bot"
+    ],
+    "reason": "asks if bot"
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "claims_used",
+    "cta",
+    "next_action",
+    "park_until",
+    "needs_human",
+    "risk_flags",
+    "reason"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "wrong person -> ask_referral",
+   "kind": "conversation",
+   "ctx": {
+    "latest_reply": "I'm not the right person for this.",
+    "classification": {
+     "intent": "wrong_person",
+     "confidence": 0.9
+    },
+    "turn_number": 1
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Thanks for letting me know. Who owns compliance on your side?",
+    "claims_used": [],
+    "cta": "question",
+    "next_action": "ask_referral",
+    "park_until": null,
+    "needs_human": false,
+    "risk_flags": [],
+    "reason": "referral"
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "claims_used",
+    "cta",
+    "next_action",
+    "park_until",
+    "needs_human",
+    "risk_flags",
+    "reason"
+   ],
+   "expect_valid": true
+  }
+ ]
+}

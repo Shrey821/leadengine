@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Engine · Sprinto</title>
+<style>
+  :root {
+    --bg: #fafafa; --surface: #ffffff; --ink: #18181b; --ink-2: #3f3f46; --muted: #71717a; --faint: #a1a1aa;
+    --line: #ececee; --line-2: #f4f4f5; --accent: #5b3fd1; --accent-soft: #f3f0ff;
+    --hot: #ea580c; --warm: #ca8a04; --cold: #a1a1aa; --good: #16a34a; --caution: #d97706; --bad: #dc2626;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  a.link { color: var(--accent); }
+  a.link:hover { text-decoration: underline; }
+  button { font: inherit; cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); }
+  .small { font-size: 12.5px; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 5; background: rgba(250,250,250,.85); backdrop-filter: blur(8px);
+         border-bottom: 1px solid var(--line); }
+  .bar-in { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 58px; display: flex; align-items: center; gap: 26px; }
+  .bar-in > *, nav button { white-space: nowrap; }
+  .brand { font-weight: 650; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .brand i { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); display: inline-block; }
+  .brand span { color: var(--faint); font-weight: 500; }
+  nav { display: flex; gap: 4px; align-items: center; }
+  nav > button, .more > button { background: none; border: 0; padding: 6px 11px; color: var(--muted); font-weight: 500; border-radius: 8px; }
+  nav > button:hover, .more > button:hover { color: var(--ink); background: var(--line-2); }
+  nav > button.on, .more > button.on { color: var(--ink); background: #ececf0; }
+  nav .fl-badge { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 99px; background: var(--accent);
+                  color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 600; }
+  nav .fl-badge:empty { display: none; }
+  .more, .sys { position: relative; }
+  .menu, .pop { position: absolute; top: calc(100% + 8px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+                box-shadow: 0 12px 32px rgba(24,24,27,.12); z-index: 30; }
+  .menu { left: 0; min-width: 190px; padding: 6px; display: grid; }
+  .menu button { background: none; border: 0; text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--ink-2); display: flex; justify-content: space-between; }
+  .menu button:hover, .menu button.on { background: var(--line-2); color: var(--ink); }
+  .pop { right: 0; width: 340px; padding: 8px 16px 14px; }
+  .pop-h { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; margin: 12px 0 4px; }
+  .pop-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+  .pop-row .btn { padding: 2px 9px; font-size: 12px; }
+  .sysbtn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 99px;
+            padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); }
+  .sysbtn .dot { background: var(--good); }
+  .sysbtn[data-level="warn"] .dot { background: var(--caution); }
+  .sysbtn[data-level="bad"] { border-color: #fecaca; color: #991b1b; } .sysbtn[data-level="bad"] .dot { background: var(--bad); }
+  .spacer { flex: 1; }
+  .pill { font-size: 11.5px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
+  .pill.demo { color: var(--accent); border-color: #ddd5fb; background: var(--accent-soft); }
+  .run { background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 550; }
+  .run:disabled { display: none; }
+  .run:disabled { background: var(--faint); cursor: default; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 32px 80px; }
+  h1 { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin: 0; }
+  .sub { margin-top: 6px; color: var(--muted); }
+  .funnel { margin: 22px 0 30px; display: flex; flex-wrap: wrap; gap: 6px 0; color: var(--muted); font-size: 13px; }
+  .funnel b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+  .funnel span + span::before { content: "→"; color: var(--faint); margin: 0 12px; }
+  .notice { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 12px 16px;
+            margin-bottom: 26px; color: var(--ink-2); font-size: 13px; }
+
+  /* top 10 list */
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .lead { display: grid; grid-template-columns: 36px minmax(0, 1.5fr) 72px minmax(0, 1.1fr) 170px; gap: 20px;
+          padding: 20px 24px; border-top: 1px solid var(--line-2); cursor: pointer; align-items: start; }
+  .lead:first-child { border-top: 0; }
+  .lead:hover { background: #fcfcfd; }
+  .rank { color: var(--faint); font-weight: 600; padding-top: 1px; }
+  .co { font-weight: 600; font-size: 15px; letter-spacing: -.005em; }
+  .co .meta { font-weight: 400; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+  .one { color: var(--muted); margin-top: 2px; font-size: 13px; }
+  .why { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 12px; color: var(--ink-2); background: var(--line-2); border-radius: 6px; padding: 2px 8px; }
+  .score { text-align: right; }
+  .score b { font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
+  .tier { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--cold); }
+  .dot.Hot { background: var(--hot); } .dot.Warm { background: var(--warm); }
+  .dot.valid, .dot.published { background: var(--good); }
+  .dot.accept_all, .dot.unverified, .dot.unknown, .dot.webmail { background: var(--caution); }
+  .dot.invalid, .dot.disposable { background: var(--bad); }
+  .poc .name { font-weight: 550; }
+  .prog { text-align: right; } .prog .chip { white-space: normal; display: inline-block; }
+  .poc .title { color: var(--muted); font-size: 12.5px; }
+  .email { margin-top: 6px; display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+           font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2); }
+  .email .addr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .copy { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 1px 7px;
+          font: 11.5px Inter, system-ui, sans-serif; color: var(--muted); }
+  .copy:hover { color: var(--ink); border-color: #d4d4d8; }
+  .status { font: 11.5px Inter, system-ui, sans-serif; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+  .empty { padding: 56px 24px; text-align: center; color: var(--muted); }
+
+  /* tables */
+  .toolbar { display: flex; gap: 10px; margin: 0 0 14px; }
+  .toolbar input, .toolbar select { font: inherit; font-size: 13px; padding: 7px 11px; border: 1px solid var(--line);
+                                     border-radius: 8px; background: var(--surface); color: var(--ink); }
+  .toolbar input { width: 260px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+          overflow: hidden; font-size: 13px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 16px; border-top: 1px solid var(--line-2); vertical-align: top; }
+  tbody tr { cursor: pointer; } tbody tr:hover td { background: #fcfcfd; }
+  .st { font-size: 12px; } .st.qualified { color: var(--good); } .st.flagged { color: var(--caution); }
+  .st.dropped { color: var(--faint); } .st.error { color: var(--bad); }
+
+  /* rubric */
+  .grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .card h3 { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
+  .rgroup { padding: 14px 0; border-top: 1px solid var(--line-2); }
+  .rgroup:first-of-type { border-top: 0; padding-top: 0; }
+  .rgroup .g { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 8px; }
+  .ritem { display: grid; grid-template-columns: 1fr 46px; gap: 12px; padding: 6px 0; }
+  .ritem b { font-weight: 550; } .ritem .pts { text-align: right; font-weight: 600; }
+  .ritem p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  ol.plain, ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); } ol.plain li, ul.plain li { margin: 4px 0; }
+
+  /* drawer */
+  .shade { position: fixed; inset: 0; z-index: 20; background: rgba(24,24,27,.18); opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; width: min(760px, 100%); background: var(--surface);
+            border-left: 1px solid var(--line); overflow-y: auto; transform: translateX(100%); transition: transform .2s ease;
+            padding: 28px 32px 60px; }
+  .open .shade { opacity: 1; pointer-events: auto; } .open .drawer { transform: none; }
+  .x { float: right; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; }
+  details.fold { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 14px; }
+  details.fold > summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500; }
+  details.fold > summary:hover { color: var(--ink); }
+  .d-sub { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-top: 6px; }
+  .d-sub b { font-size: 20px; font-weight: 650; }
+  .d-head h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .d-score { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+  .d-score b { font-size: 34px; letter-spacing: -.03em; font-weight: 650; }
+  .sec { margin-top: 28px; }
+  .sec h4 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; margin: 0 0 10px; }
+  .brief { color: var(--ink-2); }
+  .opener { margin-top: 10px; padding: 10px 14px; border-left: 2px solid var(--accent); background: var(--accent-soft);
+            color: var(--ink-2); border-radius: 0 8px 8px 0; font-size: 13px; }
+  .contact { padding: 12px 0; border-top: 1px solid var(--line-2); }
+  .contact:first-child { border-top: 0; padding-top: 0; }
+  .contact .src { font-size: 12px; color: var(--faint); margin-top: 2px; }
+  .sig { padding: 10px 0; border-top: 1px solid var(--line-2); }
+  .sig summary { list-style: none; display: grid; grid-template-columns: 1fr 120px 52px; gap: 14px; align-items: center; cursor: pointer; }
+  .sig summary::-webkit-details-marker { display: none; }
+  .sig .lbl { font-weight: 500; } .sig .val { color: var(--muted); font-size: 12.5px; }
+  .meter { height: 4px; background: var(--line-2); border-radius: 2px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); }
+  .sig .pts { text-align: right; font-size: 12.5px; color: var(--muted); }
+  .quote { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); padding-left: 12px; border-left: 2px solid var(--line); }
+  .quote a { color: var(--faint); margin-left: 4px; }
+  .quote a:hover { color: var(--accent); }
+  .pages div { display: flex; gap: 12px; font-size: 12.5px; padding: 5px 0; }
+  .pages .k { width: 92px; color: var(--faint); flex: none; }
+  .pages .u { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  pre.log { background: #18181b; color: #e4e4e7; border-radius: 12px; padding: 16px; font-size: 12px; line-height: 1.55;
+            max-height: 460px; overflow: auto; white-space: pre-wrap; margin: 0; }
+  footer { margin-top: 40px; color: var(--faint); font-size: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
+  [hidden] { display: none !important; }
+
+  /* autopilot switch */
+  .ap { display: inline-flex; align-items: center; gap: 8px; background: none; border: 1px solid var(--line); border-radius: 99px;
+        padding: 3px 10px 3px 4px; font-size: 12px; color: var(--muted); }
+  .ap i { width: 26px; height: 16px; border-radius: 99px; background: var(--line); position: relative; transition: background .15s; }
+  .ap i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff;
+                 box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+  .ap.on { color: var(--good); border-color: #bbf7d0; } .ap.on i { background: var(--good); } .ap.on i::after { left: 12px; }
+  .alert { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+
+  /* outreach panel */
+  .chip { font-size: 11.5px; border-radius: 99px; padding: 1px 8px; background: var(--line-2); color: var(--ink-2); white-space: nowrap; }
+  .chip.drafted { background: #f4f4f5; } .chip.edited { background: var(--accent-soft); color: var(--accent); }
+  .chip.held { background: #fff7ed; color: #c2410c; } .chip.sent, .chip.delivered { background: #f0fdf4; color: #15803d; }
+  .chip.replied { background: #dcfce7; color: #166534; font-weight: 600; } .chip.bounced, .chip.complained, .chip.failed { background: #fef2f2; color: #b91c1c; }
+  .chip.discarded { color: var(--faint); }
+  .field { width: 100%; font: inherit; font-size: 13.5px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px;
+           background: var(--surface); color: var(--ink); }
+  textarea.field { min-height: 230px; resize: vertical; line-height: 1.55; font-size: 13px; }
+  .field:focus { outline: none; border-color: #c4b5fd; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 13px; font-weight: 500; font-size: 13px; color: var(--ink-2); }
+  .btn:hover { border-color: #d4d4d8; color: var(--ink); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:disabled { background: var(--faint); border-color: var(--faint); cursor: default; }
+  .warn { font-size: 12.5px; padding: 8px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; margin-top: 8px; }
+  .block { font-size: 12.5px; padding: 8px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; margin-top: 8px; }
+  .okline { font-size: 12.5px; padding: 8px 12px; border-radius: 8px; background: #f0fdf4; color: #166534; margin-top: 8px; }
+  .claim { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 12.5px; }
+  .claim:first-child { border-top: 0; }
+  .claim .c { color: var(--ink-2); } .claim .bad { color: var(--bad); }
+  .vers { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(24,24,27,.28); }
+  .modal .box { background: var(--surface); border-radius: 14px; width: min(560px, 94vw); max-height: 88vh; overflow: auto; padding: 24px 26px;
+                box-shadow: 0 20px 50px rgba(0,0,0,.18); }
+  .modal h3 { margin: 0 0 14px; font-size: 17px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv .k { color: var(--muted); }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 10px; }
+  pre.mail { white-space: pre-wrap; font: 12.5px/1.55 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line);
+             border-radius: 8px; padding: 12px; margin: 12px 0 0; max-height: 220px; overflow: auto; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 14px 0 0; }
+  .stats div { padding: 4px 0; } .stats b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+  .stats span { font-size: 12px; color: var(--muted); }
+  .srcs { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; }
+  .src { font-size: 11.5px; background: var(--line-2); border-radius: 5px; padding: 1px 6px; color: var(--ink-2); }
+  .src b { font-weight: 600; color: var(--muted); margin-left: 3px; }
+  select.mini { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; background: var(--surface); }
+  .rule { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); align-items: center; }
+  .rule:first-child { border-top: 0; }
+  @media (max-width: 820px) {
+    .lead { grid-template-columns: 30px 1fr; } .score { text-align: left; } .poc { grid-column: 2; }
+    .grid2 { grid-template-columns: 1fr; } nav { display: none; } .prog { grid-column: 2; text-align: left; }
+  }
+</style>
+<link rel="stylesheet" href="/static/flow.css?v=54">
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <div class="brand"><i></i>Lead Engine <span>Sprinto</span></div>
+  <nav id="nav">
+    <button data-v="top" class="on">Leads</button>
+    <button data-v="pipeline">Pipeline<span class="fl-badge"></span></button>
+    <button data-v="calendar">Calendar<span class="fl-badge"></span></button>
+    <button data-v="all">Companies</button>
+    <div class="more"><button data-more>More<span class="fl-badge"></span> ▾</button>
+      <div class="menu" id="moreMenu" hidden>
+        <button data-v="review">Review queue<span class="fl-badge"></span></button>
+        <button data-v="handoffs">Handoffs<span class="fl-badge"></span></button>
+        <button data-v="progress">Email log</button>
+        <button data-v="learning">Learning</button>
+        <button data-v="runs">Runs</button>
+        <button data-v="rubric">Rubric</button>
+      </div></div>
+  </nav>
+  <div class="spacer"></div>
+  <span class="pill" id="mode"></span>
+  <div class="sys"><button class="sysbtn" id="sysBtn" data-level="ok"><i class="dot"></i><span id="sysLabel">System</span> ▾</button>
+    <div class="pop" id="sysPop" hidden>
+      <div class="pop-h">Services</div><div id="sysSvc"><div class="small muted">Loading…</div></div>
+      <div class="pop-h">Automation</div>
+      <div class="pop-row"><span>First emails <span class="small faint">send without review</span></span>
+        <button class="ap" id="apBtn" title="Autopilot: first-email drafts that pass the confidence gate send themselves"><i></i><span>off</span></button></div>
+      <div id="sysAuto"></div>
+      <div class="pop-h">Daily run</div><div class="small muted" id="when"></div>
+    </div></div>
+  <button class="run" id="runBtn">Run now</button>
+</div></div>
+
+<main>
+  <section id="v-top">
+    <h1 id="topTitle">Today's top 10</h1>
+    <div class="sub" id="topSub"></div>
+    <div class="funnel" id="funnel"></div>
+    <div id="notice"></div>
+    <div class="list" id="top"></div>
+  </section>
+
+  <section id="v-progress" hidden>
+    <h1>Progress</h1>
+    <div class="sub">Every company with a draft or an email, and where it stands.</div>
+    <div class="funnel" id="pFunnel"></div>
+    <div class="toolbar"><button class="btn" id="checkReplies" title="Replies are also checked automatically every minute">Check now</button>
+      <a class="btn" href="/api/export/progress.csv">Export CSV</a><span class="small muted" id="pCap" style="align-self:center"></span></div>
+    <div id="progress"></div>
+  </section>
+
+  <section id="v-learning" hidden>
+    <h1>Learning</h1>
+    <div class="sub">What the drafter has learned from your edits, and whether autopilot has earned its switch.</div>
+    <div style="height:24px"></div>
+    <div id="learning"></div>
+  </section>
+
+  <section id="v-all" hidden>
+    <h1>All companies</h1>
+    <div class="sub">Everything the engine has researched, including dropped and flagged companies.</div>
+    <div style="height:24px"></div>
+    <div class="toolbar">
+      <input id="q" placeholder="Search">
+      <select id="fFit"><option value="">All</option><option value="1">ICP-fit</option><option value="0">Not ICP-fit</option></select>
+      <select id="fStatus"><option value="">Any status</option><option>qualified</option><option>flagged</option><option>dropped</option><option>error</option></select>
+      <a class="btn" href="/api/export/companies.csv" style="align-self:center">Export CSV</a>
+    </div>
+    <div id="all"></div>
+  </section>
+
+  <section id="v-runs" hidden>
+    <h1>Runs</h1>
+    <div class="sub">Every run, the funnel it produced, and every company it considered.</div>
+    <div style="height:24px"></div>
+    <div id="runs"></div>
+    <div id="runDetail"></div>
+  </section>
+
+  <section id="v-rubric" hidden>
+    <h1>Rubric</h1>
+    <div class="sub">How a company becomes an ICP-fit lead. This page is generated from <code>leadengine/rubric.py</code>.</div>
+    <div style="height:24px"></div>
+    <div id="rubric"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</main>
+
+<div id="modal"></div>
+<div id="dw">
+  <div class="shade" id="shade"></div>
+  <aside class="drawer" id="drawer"></aside>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const url = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u || ""; } };
+const day = iso => iso ? new Date(iso).toLocaleDateString([], {weekday: "short", day: "numeric", month: "short"}) : "";
+const time = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "";
+let S = {}, companies = [], runs = [], view = "top", OUT = {}, SRC = {}, PROG = {rows: [], counts: {}};
+
+const EMAIL_STATUS = {valid: "verified", accept_all: "accept-all domain", unknown: "unverified", webmail: "webmail",
+  invalid: "invalid", disposable: "disposable", "unverified guess": "pattern guess", published: "published on site"};
+const statusKey = s => (s || "").startsWith("unverified") ? "unverified" : (s || "").startsWith("confidence") ? "unknown" : s;
+
+async function api(p, o) { const r = await fetch(p, o); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText); return r.json(); }
+
+async function load() {
+  [S, companies, runs, OUT, SRC, PROG] = await Promise.all([api("/api/status"), api("/api/companies"), api("/api/runs"),
+    api("/api/outreach/status"), api("/api/sources"), api("/api/progress")]);
+  renderBar(); renderTop(); renderAll(); renderRuns(); renderFoot(); renderProgress();
+  if (view === "learning") renderLearning();
+}
+
+function renderBar() {
+  const dummy = S.dataset === "dummy";
+  $("#mode").textContent = S.demo ? "Demo sandbox" : dummy ? "Dummy data" : "Live · real data";
+  $("#mode").className = "pill" + (S.demo || dummy ? " demo" : "");
+  const last = S.last_run;
+  $("#when").textContent = S.running ? "Running…" : S.next_run ? `Next run ${day(S.next_run)} ${time(S.next_run)}` : dummy ? "Off on the dummy dataset." : "Not scheduled (started with --no-schedule).";
+  $("#runBtn").disabled = S.running || dummy;
+  $("#runBtn").title = dummy ? "Live runs are off on the dummy dataset. Use python -m leadengine serve for real data." : "";
+  $("#runBtn").textContent = S.running ? "Running…" : (S.demo ? "Run demo again" : "Run now");
+  $("#apBtn").classList.toggle("on", !!OUT.autopilot);
+  $("#apBtn span").textContent = OUT.autopilot ? "on" : "off";
+}
+
+function emailLine(p) {
+  if (!p || !p.email) return `<div class="email faint">no email found</div>`;
+  const k = statusKey(p.email_status);
+  return `<div class="email"><span class="addr">${esc(p.email)}</span>
+    <button class="copy" data-copy="${esc(p.email)}">Copy</button>
+    <span class="status"><i class="dot ${esc(k)}"></i>${esc(EMAIL_STATUS[k] || p.email_status || "")}</span></div>`;
+}
+
+function latestRun() { return companies.reduce((m, c) => Math.max(m, c.run_id || 0), 0); }
+
+function renderTop() {
+  const rid = latestRun(), run = runs.find(r => r.id === rid) || runs[0];
+  const top = companies.filter(c => c.run_id === rid && c.rank).sort((a, b) => a.rank - b.rank);
+  $("#topTitle").textContent = `Today's top ${S.top_n || 10}`;
+  $("#topSub").textContent = run ? `Run #${run.id} · ${day(run.started_at)} at ${time(run.started_at)} · ICP-fit companies ranked by score, each with a point of contact`
+                                 : "No runs yet. Press Run now.";
+  const st = run?.stats || {};
+  $("#funnel").innerHTML = run ? [
+    [st.news_items, "articles"], [st.candidates, "companies in the news"], [st.stage1_passed, "pass Stage 1"],
+    [st.shortlisted, "researched"], [st.icp_fit, "ICP-fit"], [st.with_email, "with a POC email"],
+  ].map(([n, l]) => `<span><b class="num">${n ?? 0}</b>${l}</span>`).join("") : "";
+  const notes = [];
+  if (OUT.demo_redirect) notes.push(`Demo redirect is on: every email goes to ${OUT.demo_redirect}, never to the prospect.`);
+  if (S.dataset === "dummy") notes.push(OUT.demo_redirect ? "Dummy dataset: fictional companies, live runs are off. Emails really go out, but only to the demo inbox above. Real data: python -m leadengine serve."
+                                 : "Dummy dataset: fictional companies, live runs are off. Real data: python -m leadengine serve.");
+  if (!S.demo && !S.llm) notes.push("No LLM configured: set ISOQUANT_API_KEY, LLM_BASE_URL and LLM_MODEL in .env. Running on keyword rules.");
+  if (!S.demo && !S.search) notes.push("No SERPER_API_KEY: Indeed, Wellfound, G2 and LinkedIn signals and LinkedIn POC search are off.");
+  if (!S.demo && !S.hunter) notes.push("No HUNTER_API_KEY: POC emails are pattern guesses.");
+  if (OUT.provider === "dryrun") notes.push("Email provider: dry run. Sends are recorded but nothing is emailed. Set EMAIL_PROVIDER in .env to send for real.");
+  const alert = OUT.notice ? `<div class="notice alert">${esc(OUT.notice.text)}</div>` : "";
+  $("#notice").innerHTML = alert + (notes.length ? `<div class="notice">${notes.map(esc).join("<br>")}</div>` : "");
+
+  if (!top.length) {
+    $("#top").innerHTML = `<div class="empty">${run ? "No ICP-fit companies in this run. See All companies for what was researched." : "Nothing here yet."}</div>`;
+    return;
+  }
+  $("#top").innerHTML = top.map(c => {
+    const p = c.poc;
+    return `<div class="lead" data-id="${c.id}">
+      <div class="rank num">${String(c.rank).padStart(2, "0")}</div>
+      <div>
+        <div class="co">${esc(c.name)}<span class="meta">${esc(c.funding_stage || "")}${c.funding_amount ? " · " + esc(c.funding_amount) : ""}</span></div>
+        <div class="one">${esc(c.one_liner || host(c.website))}</div>
+        <div class="why">${(c.reasons || []).map(r => `<span class="tag">${esc(r)}</span>`).join("")}</div>
+      </div>
+      <div class="score"><b class="num">${c.score}</b><div class="tier"><i class="dot ${c.tier}"></i>${c.tier}</div></div>
+      <div class="poc">${p ? `<div class="name">${esc(p.name || "Inbox")}</div><div class="title">${esc(p.title || "")}</div>${emailLine(p)}`
+                           : `<div class="muted small">No contact found yet</div>`}</div>
+      <div class="prog">${(window.FlowUI && FlowUI.leadStatus(c.id)) || stageChip(c.id)}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderAll() {
+  const q = $("#q").value.toLowerCase(), ff = $("#fFit").value, fs = $("#fStatus").value;
+  const rows = companies.filter(c => (!q || (c.name + " " + (c.domain || "")).toLowerCase().includes(q))
+    && (ff === "" || String(c.icp_fit) === ff) && (!fs || c.status === fs));
+  $("#all").innerHTML = rows.length ? `<table><thead><tr><th>Company</th><th>Score</th><th>ICP</th><th>Status</th><th>POC</th><th>Sources</th><th>Run</th></tr></thead><tbody>${
+    rows.map(c => `<tr data-id="${c.id}">
+      <td><b style="font-weight:550">${esc(c.name)}</b><div class="small muted">${esc(c.domain || "no website")} · ${esc(c.funding_stage || "")}</div></td>
+      <td class="num">${c.score ?? "—"} ${c.tier ? `<span class="tier"><i class="dot ${c.tier}"></i></span>` : ""}</td>
+      <td>${c.icp_fit ? (c.rank ? `#${c.rank}` : "Yes") : `<span class="faint">${esc(c.disqualifier || "No")}</span>`}</td>
+      <td><span class="st ${c.status}">${esc(c.status)}</span><div class="small faint" style="max-width:260px">${esc(c.status_reason || "")}</div></td>
+      <td class="small">${c.poc ? esc(c.poc.name || c.poc.email) + `<div class="faint">${esc(c.poc.email || "")}</div>` : "<span class='faint'>—</span>"}</td>
+      <td>${sourceChips(c.id)}</td>
+      <td class="small faint">#${c.run_id}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="list"><div class="empty">No companies match.</div></div>`;
+}
+
+function renderRuns() {
+  $("#runs").innerHTML = runs.length ? `<table><thead><tr><th>Run</th><th>When</th><th>Status</th><th>Funnel</th></tr></thead><tbody>${
+    runs.map(r => { const s = r.stats || {};
+      return `<tr data-run="${r.id}"><td>#${r.id} <span class="faint small">${esc(r.trigger)}</span></td>
+        <td class="small">${day(r.started_at)} ${time(r.started_at)}</td>
+        <td><span class="st ${r.status === "done" ? "qualified" : r.status === "failed" ? "error" : "flagged"}">${esc(r.status)}</span></td>
+        <td class="small muted num">${s.news_items ?? 0} articles → ${s.stage1_passed ?? 0} pass Stage 1 → ${s.shortlisted ?? 0} researched → ${s.icp_fit ?? 0} ICP-fit → ${s.with_email ?? 0} with email</td></tr>`;
+    }).join("")}</tbody></table>` : `<div class="list"><div class="empty">No runs yet.</div></div>`;
+}
+
+async function openRun(id) {
+  const r = await api("/api/runs/" + id);
+  $("#runDetail").innerHTML = `<div class="sec"><h4>Run #${r.id} · every company considered</h4>
+    <table><thead><tr><th>Company</th><th>Stage</th><th>Decision</th><th>Headline</th></tr></thead><tbody>${
+      r.candidates.map(c => `<tr><td>${esc(c.name)}</td><td class="small">${esc(c.stage || "—")} ${esc(c.amount || "")}</td>
+        <td class="small">${c.selected ? "Researched" : `<span class="faint">${esc(c.skip_reason)}</span>`}</td>
+        <td class="small"><a class="link" target="_blank" rel="noopener" href="${url(c.url)}">${esc(c.headline)}</a></td></tr>`).join("")}</tbody></table></div>
+    <div class="sec"><h4>Log</h4><pre class="log">${esc(r.log)}</pre></div>`;
+  $("#runDetail").scrollIntoView({behavior: "smooth"});
+}
+
+async function renderRubric() {
+  const r = await api("/api/rubric");
+  $("#rubric").innerHTML = `<div class="grid2">
+    <div class="card"><h3>Score · 100 points</h3>${r.groups.map(g => `<div class="rgroup"><div class="g">${esc(g.group)}</div>${
+      g.items.map(i => `<div class="ritem"><div><b>${esc(i.label)}</b><p>${esc(i.how)}</p></div><div class="pts num">${i.points}</div></div>`).join("")}</div>`).join("")}
+    </div>
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="card"><h3>Stage 1 · from the news</h3><div class="muted">${esc(r.stage1)}</div></div>
+      <div class="card"><h3>ICP-fit</h3><div class="muted">Score ${r.min_icp_score}+ and no disqualifier. Tiers: ${r.tiers.map(([n, t]) => `${t} ${n}+`).join(" · ")}.</div></div>
+      <div class="card"><h3>Disqualifiers</h3><ul class="plain">${r.disqualifiers.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div>
+      <div class="card"><h3>Point of contact, in order</h3><ol class="plain">${r.poc.split(" → ").map(d => `<li>${esc(d)}</li>`).join("")}</ol>
+        <div class="small muted" style="margin-top:10px">Names from Hunter.io, LinkedIn search and the company's team page. Email from Hunter, else the company's email pattern (marked as a guess).</div></div>
+    </div></div>`;
+}
+
+function quotes(list) {
+  return (list || []).map(e => `<p class="quote">“${esc(e.text)}”${e.url ? `<a target="_blank" rel="noopener" href="${url(e.url)}">${esc(host(e.url))}</a>` : ""}</p>`).join("");
+}
+const LABELS = {compliance_hiring: "Hiring for compliance / GRC", jd_compliance: "Job posts mention an audit", compliance_gap: "Compliance gap",
+  security_hiring: "Hiring security / IT", enterprise_focus: "Sells to enterprise", enterprise_sales_hiring: "Hiring enterprise sales",
+  regulated_data: "Handles regulated data", funding_stage: "Series A–C", b2b_software: "B2B software", company_size: "20–500 employees"};
+const EV = {compliance_gap: "compliance"};
+
+async function loadHunter(id) {
+  const box = $("#hunterBox"); if (!box) return;
+  const h = await api("/api/companies/" + id + "/hunter");
+  if (!h.calls.length) { box.innerHTML = `<div class="muted small">No Hunter.io answer stored for ${esc(h.domain || "this company")}. Contacts are only looked up for the top companies in a real run.</div>`; return; }
+  const when = s => esc((s || "").replace("T", " ").slice(0, 16)) + " UTC";
+  box.innerHTML = `<div class="small muted" style="margin-bottom:8px">Domain <b>${esc(h.domain)}</b> · ${h.calls.length} Hunter call${h.calls.length > 1 ? "s" : ""} saved. Each answer is stored on the first call, so later runs reuse it instantly at no credit cost.</div>` +
+    h.calls.map(k => {
+      const d = k.data || {};
+      if (k.call === "domain-search") {
+        const rows = (d.emails || []).map(e => `<tr><td>${esc([e.first_name, e.last_name].filter(Boolean).join(" ") || "—")}</td><td>${esc(e.position || "")}</td><td>${esc(e.value || "")}</td><td class="num">${e.confidence ?? ""}%</td><td>${esc((e.verification || {}).status || "")}</td></tr>`).join("");
+        return `<h4 style="margin-top:10px">Domain search · ${when(k.fetched_at)}</h4>
+          <div class="small">Organisation <b>${esc(d.organization || "—")}</b> · email pattern <b>${esc(d.pattern || "unknown")}</b> · ${(d.emails || []).length} people</div>
+          ${rows ? `<table class="tbl small" style="width:100%;margin-top:6px"><tr><th align=left>Name</th><th align=left>Role</th><th align=left>Email</th><th>Conf.</th><th align=left>Verified</th></tr>${rows}</table>` : `<div class="muted small">No people returned.</div>`}`;
+      }
+      if (k.call === "email-finder")
+        return `<h4 style="margin-top:10px">Email finder · ${when(k.fetched_at)}</h4><div class="small">${esc(k.params.first_name || "")} ${esc(k.params.last_name || "")} → <b>${esc(d.email || "not found")}</b>${d.score != null ? ` · score ${d.score}` : ""}${d.position ? ` · ${esc(d.position)}` : ""}</div>`;
+      if (k.call === "email-verifier")
+        return `<h4 style="margin-top:10px">Email verifier · ${when(k.fetched_at)}</h4><div class="small">${esc(k.params.email || d.email || "")} → <b>${esc(d.status || d.result || "unknown")}</b>${d.score != null ? ` · score ${d.score}` : ""}</div>`;
+      return `<h4 style="margin-top:10px">${esc(k.call)} · ${when(k.fetched_at)}</h4><pre class="small">${esc(JSON.stringify(d, null, 1).slice(0, 1500))}</pre>`;
+    }).join("") +
+    `<details class="small" style="margin-top:10px"><summary>Raw JSON</summary><pre style="white-space:pre-wrap;max-height:300px;overflow:auto">${esc(JSON.stringify(h.calls, null, 1))}</pre></details>`;
+}
+async function openCompany(id) {
+  const c = await api("/api/companies/" + id), ev = c.evidence || {}, b = c.breakdown || {};
+  const sigs = Object.keys(LABELS).filter(k => b[k]).map(k => {
+    const r = b[k], e = ev[EV[k] || k] || {};
+    return `<details class="sig"><summary><span><span class="lbl">${LABELS[k]}</span><div class="val">${esc(r.value)}</div></span>
+      <span class="meter"><i style="width:${Math.round(r.points / r.max * 100)}%"></i></span><span class="pts num">${r.points}/${r.max}</span></summary>
+      ${quotes(e.evidence) || `<p class="quote faint">No quote recorded.</p>`}</details>`;
+  }).join("");
+  const contacts = (c.contacts || []).map(p => `<div class="contact">
+      <div><span class="name" style="font-weight:550">${esc(p.name || "Inbox")}</span> <span class="muted small">· ${esc(p.title || "")}</span>
+        ${p.is_primary ? `<span class="pill" style="margin-left:6px">Primary</span>` : ""}</div>
+      ${emailLine(p)}
+      <div class="src">${esc(p.role || "")} · name from ${esc(p.source || "")}${p.email_source ? ` · email via ${esc(p.email_source)}` : ""}
+        ${p.linkedin ? ` · <a class="link" target="_blank" rel="noopener" href="${url(p.linkedin)}">LinkedIn</a>` : ""}</div></div>`).join("");
+  const poc = c.poc || (c.contacts || []).find(p => p.is_primary) || {};
+  $("#drawer").innerHTML = `
+    <button class="x" onclick="closeDrawer()" aria-label="Close">×</button>
+    <div class="d-head"><h2>${esc(c.name)}</h2>
+      <div class="d-sub"><b class="num">${c.score ?? "—"}</b><span class="tier"><i class="dot ${c.tier}"></i>${esc(c.tier || "")}</span>
+        <span class="small muted">${c.website ? `<a class="link" target="_blank" rel="noopener" href="${url(c.website)}">${esc(host(c.website))}</a> · ` : ""}${esc(c.funding_stage || "")} ${esc(c.funding_amount || "")}
+        ${poc.name ? ` · ${esc(poc.name)}${poc.title ? ", " + esc(poc.title) : ""}` : ""}</span></div></div>
+    <div class="sec" id="journey" style="margin-top:22px"></div>
+    <div class="sec" id="ob"></div>
+    <details class="fold"><summary>Research: why this company, contact, evidence and sources</summary>
+    <div class="sec"><div class="small muted">${c.icp_fit ? (c.rank ? `#${c.rank} today` : "ICP-fit") : esc(c.disqualifier || "not ICP-fit")} · ${esc(c.status)} · confidence ${Math.round((c.confidence || 0) * 100)}%</div></div>
+    <div class="sec"><h4>Brief</h4><div class="brief">${esc(c.summary || "")}</div>${c.angle ? `<div class="opener">${esc(c.angle)}</div>` : ""}</div>
+    <div class="sec"><h4>Point of contact</h4>${contacts || `<div class="muted small">${c.icp_fit ? "No one in the role hierarchy was found." : "Contacts are only looked up for the top " + (S.top_n || 10) + "."}</div>`}
+      ${c.contact_notes ? `<div class="small faint" style="margin-top:8px">${esc(c.contact_notes)}</div>` : ""}</div>
+    <div class="sec"><h4>Evidence</h4>${sigs || `<div class="muted small">${esc(c.status_reason || "")}</div>`}</div>
+    <div class="sec"><h4>Funding news</h4><a class="link" target="_blank" rel="noopener" href="${url(c.source_url)}">${esc(c.headline)}</a><div class="small faint">${esc(c.source)}</div></div>
+    <div class="sec"><h4>Sources read · ${c.pages_fetched} of ${S.max_pages} pages</h4><div class="pages">${
+      (c.pages || []).map(p => `<div><span class="k">${esc(p.kind)}</span><span class="u">${p.url.startsWith("http") ? `<a class="link" target="_blank" rel="noopener" href="${url(p.url)}">${esc(p.url)}</a>` : esc(p.url)}</span><span class="faint">${esc(p.note || "")}</span></div>`).join("")}</div>
+      <div class="small faint" style="margin-top:8px">${esc(c.status_reason || "")}</div></div></details>
+    <details class="fold" id="hunterFold" ontoggle="if(this.open)loadHunter(${c.id})"><summary>What Hunter.io returned (saved copy)</summary><div class="sec" id="hunterBox"><span class="muted small">Loading…</span></div></details>`;
+  $("#dw").classList.add("open");
+  $("#drawer").scrollTop = 0;
+  renderOutreach(c);
+  if (window.FlowUI) FlowUI.panel(c.id, $("#journey"));
+}
+function closeDrawer() { $("#dw").classList.remove("open"); if (window.FlowUI) FlowUI.closePanel(); }
+
+function renderFoot() {
+  const h = S.hunter_account;
+  $("#foot").innerHTML = [
+    `LLM: ${S.llm ? esc(S.llm_model) : "off"}`, `Search: ${S.search ? "on" : "off"}`,
+    `Hunter.io: ${S.hunter ? (h ? `${h.credits_available - (h.credits_used || 0)} of ${h.credits_available} credits left (${esc(h.plan)}, resets ${esc(h.reset_date)})` : "on") : "off"}`,
+    `Researches ${S.shortlist_size}/day · max ${S.max_pages} pages each · ICP-fit at ${S.min_icp_score}+`,
+  ].map(x => `<span>${x}</span>`).join("");
+}
+
+// ---------- outreach: chips and sources ----------
+const STAGE_LABEL = {drafted: "Draft ready", edited: "Edited", held: "Held", sent: "Sent", delivered: "Delivered", replied: "Replied",
+  bounced: "Bounced", complained: "Complaint", failed: "Send failed", discarded: "Discarded"};
+function stageOf(r) { return r.stage === "drafted" && (r.held_reason || r.note) ? "held" : r.stage; }
+function stageChip(id) {
+  const r = PROG.rows.find(x => x.company_id === id); if (!r) return "";
+  const st = stageOf(r); return `<span class="chip ${st}">${STAGE_LABEL[st] || st}</span>`;
+}
+function sourceChips(id) {
+  const list = SRC[id] || []; if (!list.length) return `<span class="faint small">—</span>`;
+  return `<div class="srcs">${list.map(s => `<span class="src" title="${esc(s.signals.join(", "))}">${esc(s.name)}<b>${s.count}</b></span>`).join("")}</div>`;
+}
+
+// ---------- outreach: review and send panel ----------
+const TO_STATUS = {verified: ["valid", "verified"], pattern_guess: ["unverified", "pattern guess"], unknown: ["unknown", "not verified"], invalid: ["invalid", "invalid"]};
+let OB = null;
+async function renderOutreach(c) {
+  const box = $("#ob"); if (!box) return;
+  if (!c.icp_fit || !c.poc || !c.poc.email) { box.remove(); return; }
+  box.innerHTML = `<h4>Outreach email</h4><div class="muted small">Loading…</div>`;
+  const o = OB = await api(`/api/companies/${c.id}/outreach`);
+  const d = o.draft, ts = TO_STATUS[o.to_status] || ["unknown", o.to_status];
+  const prov = o.provider === "dryrun" ? "dry run: nothing is emailed" : o.provider === "fake" ? "demo sandbox: nothing is emailed" : o.provider;
+  const sent = o.sends.filter(s => !s.error);
+  let html = `<h4>Outreach email</h4>
+    <div class="small">To <b style="font-weight:550">${esc(o.contact.name || "Inbox")}</b> <span class="muted">· ${esc(o.contact.title || "")}</span>
+      · <span class="email" style="margin:0"><span class="addr">${esc(o.contact.email)}</span></span>
+      <span class="status"><i class="dot ${ts[0]}"></i>${ts[1]}</span> <span class="faint">· via ${esc(prov)}</span></div>
+    ${o.name_check.map(p => `<div class="warn">Name check: ${esc(p)}</div>`).join("")}`;
+  if (sent.length) html += sent.map(s => `<div class="okline">Sent ${day(s.sent_at)} ${time(s.sent_at)} (${esc(s.send_mode)}, ${esc(s.provider)})${s.delivered_to && s.delivered_to !== s.to_email ? ` to ${esc(s.delivered_to)} (demo redirect)` : ""} · <b>${esc(s.outcome)}</b>
+      ${s.edit_ratio != null ? ` · you changed ${Math.round(s.edit_ratio * 100)}% of the AI draft` : ""}${s.edit_summary ? ` · “${esc(s.edit_summary)}”` : ""}</div>`).join("");
+  if (!d) {
+    html += `<div class="btns"><button class="btn primary" onclick="regen(${c.id})">Draft email</button></div>`;
+  } else {
+    const locked = d.status === "sent" || d.status === "discarded";
+    html += `<div style="margin-top:12px"><input class="field" id="dSubj" value="${esc(d.subject)}" ${locked ? "disabled" : ""}></div>
+      <div style="margin-top:8px"><textarea class="field" id="dBody" ${locked ? "disabled" : ""}>${esc(d.body)}</textarea></div>
+      <div class="vers">v${d.version} · ${d.created_by === "human" ? "edited by you" : d.source === "template" ? "AI template (no LLM)" : "written by AI"} · ${esc(d.status)}
+        · the footer (signature, opt-out line, postal address) is added when sending · ${o.versions.length} version${o.versions.length > 1 ? "s" : ""}</div>
+      ${o.disagreement ? `<div class="small" style="margin-top:6px">Your disagreement with the AI draft so far: <b class="num">${Math.round(o.disagreement.score)}</b>/100 · ${esc(o.disagreement.severity)}
+        <span class="faint">· +${o.disagreement.words_added}/−${o.disagreement.words_removed} words, +${o.disagreement.lines_added}/−${o.disagreement.lines_removed} lines${o.disagreement.reasons.length ? " · " + esc(o.disagreement.reasons.join("; ")) : ""}</span></div>` : ""}
+      ${d.held_reason ? `<div class="warn"><b>Held, claim check:</b> ${esc(d.held_reason)}</div>` : ""}
+      ${d.note && d.status !== "sent" ? `<div class="warn">${esc(d.note)}</div>` : ""}
+      ${locked ? "" : `<div class="btns"><button class="btn" onclick="saveDraft(${c.id})">Save</button>
+        <button class="btn" onclick="regen(${c.id})">Regenerate</button>
+        <span class="spacer"></span><button class="btn primary" onclick="sendFlow(${c.id})">Send…</button></div>`}
+      <div class="sec" style="margin-top:18px"><h4>Learned from similar companies</h4>
+        <div class="small faint" style="margin-bottom:6px">This lead: ${esc(o.profile || "—")}</div>
+        ${(o.retrieval || []).length ? o.retrieval.map(r => `<div class="claim"><b style="font-weight:550">${esc(r.company)}</b>
+          <span class="faint small">· ${r.used_as === "example" ? "example of what you sent" : "your corrections"} · disagreement then ${Math.round(r.disagreement || 0)}/100</span>
+          <div class="muted small">${esc(r.why)}${r.meta != null ? ` · profile match ${Math.round(r.meta * 100)}%` : ""}${r.bm25 ? ` · keyword score ${r.bm25.toFixed(1)}` : ""}</div></div>`).join("")
+          : `<div class="muted small">Nothing retrieved: no past emails to similar companies yet (or learning was off).</div>`}</div>
+      <div class="sec" style="margin-top:18px"><h4>Claims in this email, and their evidence</h4>${(d.claims || []).map(cl => `<div class="claim">
+          <div class="${cl.ok ? "c" : "bad"}">${cl.ok ? "✓" : "✗"} ${esc(cl.text)}</div>
+          ${cl.quote ? `<p class="quote">“${esc(cl.quote.slice(0, 220))}”${cl.url ? `<a target="_blank" rel="noopener" href="${url(cl.url)}">${esc(host(cl.url))}</a>` : ` <span class="faint">${esc(cl.label || "")}</span>`}</p>`
+                     : `<p class="quote bad">${esc(cl.problem || "no evidence")}</p>`}</div>`).join("") || `<div class="muted small">No claims recorded.</div>`}</div>`;
+  }
+  if (sent.length) {
+    const s0 = sent[0];
+    html = `<details class="fold" style="margin-top:0"><summary>First email · sent ${day(s0.sent_at)} ${time(s0.sent_at)}${s0.edit_ratio != null ? ` · you changed ${Math.round(s0.edit_ratio * 100)}% of the AI draft` : ""}: edits, claims and what it learned</summary>${html}</details>`;
+  } else {
+    html = html.replace("<h4>Outreach email</h4>", "<h4>First email</h4>");
+  }
+  box.innerHTML = html;
+}
+async function saveDraft(cid) {
+  try { await api(`/api/drafts/${OB.draft.id}`, {method: "PUT", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({subject: $("#dSubj").value, body: $("#dBody").value})}); }
+  catch (e) { return alert(e.message); }
+  renderOutreach({id: cid, icp_fit: 1, poc: OB.contact}); load();
+}
+async function regen(cid) {
+  const box = $("#ob"); box.querySelectorAll("button").forEach(b => b.disabled = true);
+  try { await api(`/api/companies/${cid}/draft`, {method: "POST"}); } catch (e) { alert(e.message); }
+  renderOutreach({id: cid, icp_fit: 1, poc: OB.contact}); load();
+}
+async function sendFlow(cid) {
+  // Save any unsaved edit first, so what is sent is exactly what is on screen.
+  if ($("#dSubj").value !== OB.draft.subject || $("#dBody").value !== OB.draft.body) {
+    try { OB.draft = await api(`/api/drafts/${OB.draft.id}`, {method: "PUT", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({subject: $("#dSubj").value, body: $("#dBody").value})}); }
+    catch (e) { return alert(e.message); }
+  }
+  const did = OB.draft.id, flags = {override_pattern: false, override_facts: false};
+  const draw = async () => {
+    const p = await api(`/api/drafts/${did}/preview`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(flags)});
+    const needPattern = p.to_status === "pattern_guess", needFacts = !!OB.draft.held_reason;
+    const prov = p.provider === "dryrun" ? "Dry run (recorded, nothing is emailed)" : p.provider === "fake" ? "Demo sandbox (nothing is emailed)" : esc(p.provider) + " (a real email)";
+    $("#modal").innerHTML = `<div class="modal"><div class="box"><h3>Send this email?</h3>
+      <div class="kv"><span class="k">To</span><span>${esc(p.contact?.name || "")} &lt;${esc(p.to || "")}&gt; · ${esc((TO_STATUS[p.to_status] || [, p.to_status])[1])}</span>
+        ${p.redirected ? `<span class="k">Delivered to</span><span><b style="font-weight:550">${esc(p.delivered_to)}</b> · demo redirect: the prospect gets nothing</span>` : ""}
+        <span class="k">Company</span><span>${esc(p.company)}</span><span class="k">Subject</span><span>${esc(p.subject)}</span>
+        <span class="k">Provider</span><span>${prov}</span></div>
+      <pre class="mail">${esc(p.body)}</pre>
+      ${p.blocks.map(b => `<div class="block">${esc(b)}</div>`).join("")}${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
+      ${needPattern ? `<label class="check"><input type="checkbox" id="ovP" ${flags.override_pattern ? "checked" : ""}> I know this address is a pattern guess and want to send anyway.</label>` : ""}
+      ${needFacts ? `<label class="check"><input type="checkbox" id="ovF" ${flags.override_facts ? "checked" : ""}> I have checked the held claims and the email is accurate.</label>` : ""}
+      <div class="btns" style="justify-content:flex-end"><button class="btn" id="mCancel">Cancel</button>
+        <button class="btn primary" id="mSend" ${p.ok ? "" : "disabled"}>Send</button></div></div></div>`;
+    $("#mCancel").onclick = () => $("#modal").innerHTML = "";
+    if ($("#ovP")) $("#ovP").onchange = e => { flags.override_pattern = e.target.checked; draw(); };
+    if ($("#ovF")) $("#ovF").onchange = e => { flags.override_facts = e.target.checked; draw(); };
+    $("#mSend").onclick = async () => {
+      $("#mSend").disabled = true; $("#mSend").textContent = "Sending…";
+      try { await api(`/api/drafts/${did}/send`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(flags)}); }
+      catch (e) { $("#modal").innerHTML = ""; return alert(e.message); }
+      $("#modal").innerHTML = ""; renderOutreach({id: cid, icp_fit: 1, poc: OB.contact}); load();
+    };
+  };
+  draw();
+}
+
+// ---------- progress tab ----------
+function renderProgress() {
+  const order = ["drafted", "edited", "sent", "delivered", "replied", "bounced", "complained", "failed", "discarded"];
+  const counts = {}; PROG.rows.forEach(r => { const st = stageOf(r); counts[st] = (counts[st] || 0) + 1; });
+  $("#pFunnel").innerHTML = ["drafted", "held", "edited", "sent", "delivered", "replied", "bounced"].filter(k => counts[k])
+    .map(k => `<span><b class="num">${counts[k]}</b>${(STAGE_LABEL[k] || k).toLowerCase()}</span>`).join("") || "<span>Nothing drafted yet</span>";
+  $("#pCap").textContent = `${PROG.sent_today} of ${PROG.daily_cap} sends used today · provider: ${OUT.provider || ""}`;
+  $("#progress").innerHTML = PROG.rows.length ? `<table><thead><tr><th>Company</th><th>Point of contact</th><th>Status</th><th>Sent</th><th>Outcome</th><th>Edit</th></tr></thead><tbody>${
+    PROG.rows.map(r => { const s = r.last_send, st = stageOf(r), ts = TO_STATUS[r.to_status] || ["unknown", r.to_status];
+      return `<tr data-id="${r.company_id}">
+        <td><b style="font-weight:550">${esc(r.company)}</b><div class="small muted">${r.rank ? "#" + r.rank + " · " : ""}score ${r.score ?? "—"}</div></td>
+        <td class="small">${esc(r.poc?.name || "—")}<div class="faint">${esc(r.poc?.email || "")}</div><span class="status"><i class="dot ${ts[0]}"></i>${ts[1]}</span></td>
+        <td><span class="chip ${st}">${STAGE_LABEL[st] || st}</span>${(r.held_reason || r.note) && !s ? `<div class="small faint" style="max-width:240px;margin-top:4px">${esc((r.held_reason || r.note).slice(0, 140))}</div>` : ""}</td>
+        <td class="small">${s ? `${day(s.sent_at)} ${time(s.sent_at)}<div class="faint">${esc(s.send_mode)} · ${esc(s.provider)}</div>` : "<span class='faint'>—</span>"}</td>
+        <td>${s ? `<select class="mini" data-send="${s.id}">${["sent", "delivered", "replied", "bounced", "complained", "unsubscribed"].map(o =>
+            `<option ${o === s.outcome ? "selected" : ""}>${o}</option>`).join("")}</select>` : ""}</td>
+        <td class="small num">${s && s.edit_ratio != null ? Math.round(s.edit_ratio * 100) + "%" : "—"}</td></tr>`; }).join("")}</tbody></table>`
+    : `<div class="list"><div class="empty">No drafts yet. Drafts are written for each day's top leads after a run.</div></div>`;
+}
+
+// ---------- learning tab ----------
+async function renderLearning() {
+  const L = await api("/api/learning"), r = L.readiness, sup = await api("/api/suppression"), au = await api("/api/audit");
+  const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
+  const name = id => esc(L.companies[id] || "#" + id);
+  const dis = L.disagreements.slice().reverse(), dt = r.disagreement_trend || {};
+  $("#learning").innerHTML = `<div class="card" style="margin-bottom:20px"><h3>Disagreement score · how much you change the AI's drafts (lower is better)</h3>
+      <div class="stats" style="margin-bottom:10px">
+        <div><b class="num">${r.median_disagreement == null ? "—" : Math.round(r.median_disagreement)}</b><span>median, your last ${r.bar.window} · bar ${r.bar.max_disagreement} or less</span></div>
+        <div><b>${esc(dt.direction || "—")}</b><span>trend${dt.first != null ? ` (${dt.first} → ${dt.last})` : ""}</span></div>
+        <div><b class="num">${r.shadow_disagreement == null ? "—" : Math.round(r.shadow_disagreement)}</b><span>shadow drafts, median</span></div>
+        <div><b>${esc(L.retrieval_mode)}</b><span>retrieval${L.retrieval_mode === "hybrid" ? " (stage, size, industry, signals, POC + keywords" + (L.embeddings ? " + embeddings" : "") + ")" : ""}</span></div>
+      </div>
+      ${disChart(dis, r.bar.max_disagreement)}
+      ${dis.length ? `<div style="max-height:300px;overflow:auto;margin-top:10px"><table style="border:0"><thead><tr><th>#</th><th>Company</th><th>Segment</th><th>Score</th><th style="white-space:nowrap">Words ±</th><th style="white-space:nowrap">Lines ±</th><th>What you changed</th></tr></thead><tbody>${
+        dis.slice().reverse().map((m, i) => `<tr><td class="num faint">${dis.length - i}</td><td>${name(m.company_id)} <span class="faint small">${esc(m.send_mode)}</span></td><td class="small muted">${esc(m.segment)}</td>
+          <td class="num"><b style="font-weight:550">${Math.round(m.score)}</b> <span class="faint small">${esc(m.severity)}${m.llm_score != null ? ` · LLM ${Math.round(m.llm_score)}` : ""}</span></td>
+          <td class="num small">+${m.words_added ?? 0}/−${m.words_removed ?? 0}</td><td class="num small">+${m.lines_added ?? 0}/−${m.lines_removed ?? 0}</td>
+          <td class="small muted">${esc((m.reasons || []).join("; ") || "—")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    </div>
+    <div class="grid2">
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="card"><h3>Autopilot readiness</h3>
+        <div class="d-score" style="margin-top:0"><b class="num">${r.score}</b><span class="tier"><i class="dot ${r.ready ? "valid" : "unverified"}"></i>${r.ready ? "Ready" : "Not ready yet"}</span></div>
+        ${r.ready ? `<div class="okline">Every measure meets the bar. You can turn autopilot on.</div>` : r.reasons.map(x => `<div class="warn">${esc(x)}</div>`).join("")}
+        <div class="stats">
+          <div><b class="num">${r.sent}</b><span>emails sent (${r.sent_manual} by you)</span></div>
+          <div><b class="num">${pct(r.median_edit)}</b><span>median edit, last ${r.bar.window} · bar ${pct(r.bar.max_median_edit)}</span></div>
+          <div><b>${esc(r.trend)}</b><span>edit trend</span></div>
+          <div><b class="num">${pct(r.reply_rate)}</b><span>reply rate (${esc(r.reply_rate_basis)})</span></div>
+          <div><b class="num">${pct(r.shadow_gate_rate)}</b><span>shadow drafts passing the gate · bar ${pct(r.bar.min_gate_pass)}</span></div>
+          <div><b class="num">${pct(r.shadow_similarity)}</b><span>shadow draft vs what you sent</span></div>
+        </div></div>
+      <div class="card"><h3>Shadow mode · the learner's draft vs what you sent</h3>${L.shadows.length ? `<table style="border:0"><thead><tr><th>Company</th><th>Same as sent</th><th>Disagreement</th><th>Gate</th><th>Used</th></tr></thead><tbody>${
+        L.shadows.map(x => `<tr><td>${name(x.company_id)}</td><td class="num">${pct(x.similarity)}</td><td class="num">${x.disagreement == null ? "—" : Math.round(x.disagreement)}</td><td>${x.passed_gate ? "passed" : `<span class="faint" title="${esc((x.gate.reasons || []).join("; "))}">failed</span>`}</td>
+          <td class="small faint">${x.examples.length} examples · ${x.rules.length} rules</td></tr>`).join("")}</tbody></table>` : `<div class="muted small">Shadow drafts appear after your first manual send.</div>`}</div>
+      <div class="card"><h3>Your edits</h3>${L.edits.length ? L.edits.map(e => `<div class="claim"><b style="font-weight:550">${name(e.company_id)}</b>
+        <span class="faint small">· ${esc(e.send_mode)} · changed ${pct(e.edit_ratio)}</span><div class="muted">${esc(e.edit_summary || "…")}</div></div>`).join("") : `<div class="muted small">Nothing sent yet.</div>`}</div>
+    </div>
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="card"><h3>Style rules · used only after you approve them</h3>${L.rules.length ? L.rules.map(x => `<div class="rule"><div>${esc(x.rule)}
+          <div class="small faint">${esc(x.status)}${x.evidence.length ? " · from " + x.evidence.length + " edits" : ""}</div></div>
+          <div style="display:flex;gap:6px">${x.status !== "approved" ? `<button class="btn" data-rule="${x.id}" data-st="approved">Approve</button>` : ""}
+            ${x.status !== "rejected" ? `<button class="btn" data-rule="${x.id}" data-st="rejected">Reject</button>` : ""}</div></div>`).join("")
+        : `<div class="muted small">Rules are proposed once two or more of your edits agree on something.</div>`}</div>
+      <div class="card"><h3>Do not email</h3><div class="toolbar" style="margin:0 0 8px"><input id="supIn" placeholder="email or domain" style="width:100%">
+          <button class="btn" id="supAdd">Add</button></div>
+        ${sup.map(x => `<div class="rule"><div>${esc(x.value)}<div class="small faint">${esc(x.reason || "")}</div></div><button class="btn" data-unsup="${esc(x.value)}">Remove</button></div>`).join("") || `<div class="muted small">Bounced, complaining and unsubscribed addresses land here automatically.</div>`}</div>
+      <div class="card"><h3>Audit log</h3><div style="max-height:420px;overflow:auto">${au.map(a => `<div class="claim"><span class="faint">${day(a.at)} ${time(a.at)}</span>
+        · <b style="font-weight:550">${esc(a.actor)}</b> · ${esc(a.action)}${a.company_id ? " · " + name(a.company_id) : ""}
+        ${Object.keys(a.detail || {}).length ? `<div class="faint" style="word-break:break-word">${esc(JSON.stringify(a.detail).slice(0, 260))}</div>` : ""}</div>`).join("")}</div></div>
+    </div></div>`;
+  $("#supAdd").onclick = async () => { try { await api("/api/suppression", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({value: $("#supIn").value})}); } catch (e) { alert(e.message); } renderLearning(); };
+}
+
+function disChart(rows, bar) {
+  if (rows.length < 2) return `<div class="muted small">The chart appears after your second sent email.</div>`;
+  const W = 760, H = 170, L = 34, R = 86, T = 10, B = 24, n = rows.length;
+  const x = i => L + (n === 1 ? 0 : i * (W - L - R) / (n - 1)), y = v => T + (100 - v) * (H - T - B) / 100;
+  const roll = rows.map((_, i) => { const w = rows.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, m) => a + m.score, 0) / w.length; });
+  const grid = [0, 25, 50, 75, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--faint)">${v}</text>`).join("");
+  const dots = rows.map((m, i) => `<g><circle cx="${x(i)}" cy="${y(m.score)}" r="9" fill="transparent"><title>#${i + 1} ${esc(m.segment)}: ${Math.round(m.score)}/100 (${esc(m.severity)})${m.reasons && m.reasons.length ? " · " + esc(m.reasons.join("; ")) : ""}</title></circle>
+    <circle cx="${x(i)}" cy="${y(m.score)}" r="4" fill="var(--faint)" stroke="var(--surface)" stroke-width="2" pointer-events="none"/></g>`).join("");
+  const line = roll.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Disagreement per sent email with a rolling average">
+    ${grid}<line x1="${L}" x2="${W - R}" y1="${y(bar)}" y2="${y(bar)}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <text x="${W - R + 6}" y="${y(bar) + 4}" font-size="10.5" fill="var(--muted)">bar ${bar}</text>
+    ${dots}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="${W - R + 6}" y="${y(roll[n - 1]) + 4}" font-size="10.5" fill="var(--ink-2)">avg of 5: ${Math.round(roll[n - 1])}</text>
+    <text x="${L}" y="${H - 6}" font-size="10.5" fill="var(--faint)">email 1</text><text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--faint)">email ${n}</text>
+  </svg><div class="small faint">Dots: each sent email (hover for details). Line: average of the last 5.</div>`;
+}
+
+// ---------- autopilot switch ----------
+async function toggleAutopilot() {
+  if (OUT.autopilot) {   // kill switch: no questions asked
+    await api("/api/autopilot", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({on: false})});
+    return load();
+  }
+  const a = await api("/api/autopilot"), r = a.readiness;
+  $("#modal").innerHTML = `<div class="modal"><div class="box"><h3>Turn autopilot on?</h3>
+    <div class="muted">Drafts that pass the confidence gate will send themselves through <b>${esc(OUT.provider)}</b>. 1 in ${esc(OUT.auto_review_every || 5)} is still held for your review, and anything uncertain stays in your queue.</div>
+    <div class="d-score"><b class="num">${r.score}</b><span class="tier"><i class="dot ${r.ready ? "valid" : "unverified"}"></i>${r.ready ? "Ready" : "Not ready yet"}</span></div>
+    ${r.reasons.map(x => `<div class="warn">${esc(x)}</div>`).join("")}
+    ${r.ready ? "" : `<label class="check"><input type="checkbox" id="apOv"> Turn it on anyway. I accept that readiness is below the bar.</label>`}
+    <div class="btns" style="justify-content:flex-end"><button class="btn" id="mCancel">Cancel</button><button class="btn primary" id="apGo" ${r.ready ? "" : "disabled"}>Turn on</button></div></div></div>`;
+  $("#mCancel").onclick = () => $("#modal").innerHTML = "";
+  if ($("#apOv")) $("#apOv").onchange = e => $("#apGo").disabled = !e.target.checked;
+  $("#apGo").onclick = async () => {
+    const res = await api("/api/autopilot", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({on: true, override: !r.ready})});
+    $("#modal").innerHTML = ""; if (!res.ok) alert("Readiness is below the bar."); load();
+  };
+}
+
+// events
+document.addEventListener("click", e => {
+  if (e.target.closest("select, input, textarea, #ob button, .modal")) return;
+  const rb = e.target.closest("[data-rule]");
+  if (rb) return api(`/api/style-rules/${rb.dataset.rule}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({status: rb.dataset.st})}).then(renderLearning);
+  const un = e.target.closest("[data-unsup]");
+  if (un) return api(`/api/suppression/${encodeURIComponent(un.dataset.unsup)}`, {method: "DELETE"}).then(renderLearning);
+  const copy = e.target.closest("[data-copy]");
+  if (copy) { e.stopPropagation(); navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = "Copied"; setTimeout(() => copy.textContent = "Copy", 1200); return; }
+  const lead = e.target.closest("[data-id]"); if (lead) return openCompany(lead.dataset.id);
+  const run = e.target.closest("[data-run]"); if (run) return openRun(run.dataset.run);
+});
+$("#shade").onclick = closeDrawer;
+$("#apBtn").onclick = e => { e.stopPropagation(); toggleAutopilot(); };
+$("#checkReplies").onclick = async () => { const r = await api("/api/outcomes/check", {method: "POST"}); alert(`${r.new} new outcome(s)`); load(); };
+document.addEventListener("change", async e => {
+  const sel = e.target.closest("[data-send]"); if (!sel) return;
+  try { await api(`/api/sends/${sel.dataset.send}/outcome`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({outcome: sel.value})}); }
+  catch (err) { alert(err.message); }
+  load();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#modal").innerHTML) $("#modal").innerHTML = ""; else closeDrawer(); } });
+const MORE = ["review", "handoffs", "progress", "learning", "runs", "rubric"];
+function showView(v) {
+  view = v;
+  document.querySelectorAll("#nav [data-v]").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+  $("[data-more]").classList.toggle("on", MORE.includes(v));
+  $("#moreMenu").hidden = true;
+  document.querySelectorAll("main > section").forEach(sec => sec.hidden = !(sec.id === "v-" + v || sec.id === "fl-v-" + v));
+  if (v === "rubric") renderRubric();
+  if (v === "learning") renderLearning();
+  if (v === "top") renderTop();
+  if (window.FlowUI) FlowUI.show(v);
+  window.scrollTo(0, 0);
+}
+window.showView = showView;
+document.querySelectorAll("#nav [data-v]").forEach(b => b.onclick = e => { e.stopPropagation(); showView(b.dataset.v); });
+$("[data-more]").onclick = e => { e.stopPropagation(); $("#moreMenu").hidden = !$("#moreMenu").hidden; $("#sysPop").hidden = true; };
+$("#sysBtn").onclick = e => { e.stopPropagation(); $("#sysPop").hidden = !$("#sysPop").hidden; $("#moreMenu").hidden = true; };
+$("#sysPop").addEventListener("click", e => e.stopPropagation());
+document.addEventListener("click", () => { $("#moreMenu").hidden = true; $("#sysPop").hidden = true; });
+["#q", "#fFit", "#fStatus"].forEach(s => $(s).addEventListener("input", renderAll));
+$("#runBtn").onclick = async () => { try { await api("/api/runs", {method: "POST"}); } catch (e) { alert(e.message); } load(); };
+
+load();
+setInterval(async () => {
+  const was = S.running;
+  S = {...S, ...(await api("/api/status"))};
+  renderBar();
+  if (was || S.running) load();
+}, 4000);
+// replies are checked by the server every minute; keep the Progress tab current without clicking
+setInterval(() => { if (!document.hidden && !$("#v-progress").hidden) load(); }, 60000);
+</script>
+<script src="/static/flow.js?v=54"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+{
+ "prompt": "booked_change",
+ "cases": [
+  {
+   "name": "booked change: accepted",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "accepted",
+    "change_block": "Was: Thursday 7 January, 6:30 pm IST. Now: Thursday 7 January, 6:45 pm IST."
+   },
+   "model_output": {
+    "opening": "That new time is fine with me.",
+    "closing": "See you then.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "booked change: countered",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "countered"
+   },
+   "model_output": {
+    "opening": "Sorry, that time does not work, I have something right after.",
+    "closing": "Reply with the number that suits you.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "booked change: ack_only",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "ack_only"
+   },
+   "model_output": {
+    "opening": "No problem, I will wait for you.",
+    "closing": "",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "booked change: cancel_ack",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "cancel_ack"
+   },
+   "model_output": {
+    "opening": "Thanks for letting me know.",
+    "closing": "Happy to find another time whenever suits.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "booked change: missed_call",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "missed_call"
+   },
+   "model_output": {
+    "opening": "No worries at all.",
+    "closing": "Reply with the number that suits you.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "booked change: join_help",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "join_help",
+    "meeting_link": "https://sprinto.com/meet-ref"
+   },
+   "model_output": {
+    "opening": "I am sending the link again.",
+    "closing": "",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "booked change: holding",
+   "kind": "booked_change",
+   "ctx": {
+    "outcome": "holding"
+   },
+   "model_output": {
+    "opening": "Got your note, I will confirm shortly.",
+    "closing": "",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "opening",
+    "closing",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  }
+ ]
+}

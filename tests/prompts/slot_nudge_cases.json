@@ -1,0 +1,110 @@
+{
+ "prompt": "slot_nudge",
+ "cases": [
+  {
+   "name": "nudge 1: options open",
+   "kind": "slot_nudge",
+   "ctx": {
+    "n": 1,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "These options are still open, and I can adjust.\n\n{{SLOTS}}\n\nReply with the number that works.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "nudge 2: last chase",
+   "kind": "slot_nudge",
+   "ctx": {
+    "n": 2,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Reply with a number, or name any window and I will fit it in.\n\n{{SLOTS}}\n\nI will stop chasing after this one.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "nudge 1: short",
+   "kind": "slot_nudge",
+   "ctx": {
+    "n": 1,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Still keen to find a time.\n\n{{SLOTS}}\n\nReply with the number that works.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "nudge 2: no token",
+   "kind": "slot_nudge",
+   "ctx": {
+    "n": 2,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Name any window and I will fit it in. This is my last note.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": false
+  },
+  {
+   "name": "nudge 1: two slot tokens",
+   "kind": "slot_nudge",
+   "ctx": {
+    "n": 1,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "{{SLOTS}} or {{SLOTS}}. Reply with a number.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": false
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "prompt": "slot_offer",
+ "cases": [
+  {
+   "name": "slot offer, tz known=True, standard",
+   "kind": "slot_offer",
+   "ctx": {
+    "lead_timezone_known": true,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Thanks for agreeing to talk. The call is 20 minutes.\n\n{{SLOTS}}\n\nReply with the number that works, or suggest another window.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "slot offer, tz known=False, asks zone",
+   "kind": "slot_offer",
+   "ctx": {
+    "lead_timezone_known": false,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Thanks for agreeing to talk. The call is 20 minutes.\n\n{{SLOTS}}\n\nReply with the number that works, or suggest another window. Which time zone are you in?",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "slot offer, tz known=True, two slots",
+   "kind": "slot_offer",
+   "ctx": {
+    "lead_timezone_known": true,
+    "slot_count": 2
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Thank you for making time. The call is 20 minutes.\n\n{{SLOTS}}\n\nReply with the number that suits you.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": true
+  },
+  {
+   "name": "slot offer, tz known=True, missing token",
+   "kind": "slot_offer",
+   "ctx": {
+    "lead_timezone_known": true,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "Thanks. The call is 20 minutes. Reply with a time.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": false
+  },
+  {
+   "name": "slot offer, tz known=True, token twice",
+   "kind": "slot_offer",
+   "ctx": {
+    "lead_timezone_known": true,
+    "slot_count": 3
+   },
+   "model_output": {
+    "subject": "x",
+    "body": "{{SLOTS}}\n\n{{SLOTS}}\n\nReply with the number that works.",
+    "needs_human": false,
+    "risk_flags": []
+   },
+   "expected_keys": [
+    "subject",
+    "body",
+    "needs_human",
+    "risk_flags"
+   ],
+   "expect_valid": false
+  }
+ ]
+}
