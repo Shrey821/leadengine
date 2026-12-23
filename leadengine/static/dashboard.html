@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sprinto · Outbound Engine</title>
+<title>Sprinto · Outbound Radar</title>
 <style>
   :root {
-    --bg: #f3f6f9; --surface: #ffffff; --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --faint: #94a3b8;
-    --line: #e2e8f0; --line-2: #f1f5f9; --accent: #0f766e; --accent-soft: #f0fdfa;
+    --bg: #f4f7fb; --surface: #ffffff; --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --faint: #94a3b8;
+    --line: #e2e8f0; --line-2: #f1f5f9; --accent: #2563eb; --accent-soft: #eff6ff;
     --hot: #e11d48; --warm: #d97706; --cold: #94a3b8; --good: #059669; --caution: #d97706; --bad: #dc2626;
     --radius: 12px;
   }
@@ -23,45 +23,54 @@
   .muted { color: var(--muted); } .faint { color: var(--faint); }
   .small { font-size: 12.5px; }
 
-  /* top bar */
-  .bar { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(10px);
-         border-bottom: 1px solid var(--line); }
-  .bar-in { max-width: 1240px; margin: 0 auto; padding: 0 32px; height: 60px; display: flex; align-items: center; gap: 24px; }
+  /* left sidebar */
+  .bar { position: fixed; top: 0; left: 0; bottom: 0; width: 244px; z-index: 15; background: var(--surface);
+         border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .bar-in { padding: 20px 14px; height: 100%; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
   .bar-in > *, nav button { white-space: nowrap; }
-  .brand { font-weight: 700; letter-spacing: -.015em; display: flex; align-items: center; gap: 8px; }
-  .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .brand { font-weight: 700; letter-spacing: -.015em; display: flex; align-items: center; gap: 8px; padding: 2px 8px 8px; font-size: 15px; }
+  .brand i { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); display: inline-block; }
   .brand span { color: var(--faint); font-weight: 500; }
-  nav { display: flex; gap: 4px; align-items: center; }
-  nav > button, .more > button { background: none; border: 0; padding: 6px 11px; color: var(--muted); font-weight: 500; border-radius: 8px; }
+  nav { display: flex; flex-direction: column; gap: 3px; }
+  nav > button, .more > button { background: none; border: 0; padding: 8px 11px; color: var(--muted); font-weight: 500;
+                                   border-radius: 8px; text-align: left; width: 100%; display: flex; align-items: center; justify-content: space-between; }
   nav > button:hover, .more > button:hover { color: var(--ink); background: var(--line-2); }
-  nav > button.on, .more > button.on { color: var(--ink); background: #ececf0; }
-  nav .fl-badge { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 99px; background: var(--accent);
+  nav > button.on, .more > button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  nav .fl-badge { display: inline-block; min-width: 18px; margin-left: auto; padding: 0 5px; border-radius: 99px; background: var(--accent);
                   color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 600; }
   nav .fl-badge:empty { display: none; }
   .more, .sys { position: relative; }
-  .menu, .pop { position: absolute; top: calc(100% + 8px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-                box-shadow: 0 12px 32px rgba(24,24,27,.12); z-index: 30; }
-  .menu { left: 0; min-width: 190px; padding: 6px; display: grid; }
+  .menu, .pop { position: fixed; left: 252px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+                box-shadow: 0 12px 32px rgba(15,23,42,.14); z-index: 30; }
+  .menu { top: 250px; min-width: 195px; padding: 6px; display: grid; }
   .menu button { background: none; border: 0; text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--ink-2); display: flex; justify-content: space-between; }
   .menu button:hover, .menu button.on { background: var(--line-2); color: var(--ink); }
-  .pop { right: 0; width: 340px; padding: 8px 16px 14px; }
+  .pop { bottom: 20px; width: 340px; padding: 8px 16px 14px; }
   .pop-h { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; margin: 12px 0 4px; }
   .pop-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 5px 0; font-size: 13px; }
   .pop-row .btn { padding: 2px 9px; font-size: 12px; }
-  .sysbtn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 99px;
-            padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); }
+  .sysbtn { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); background: var(--surface);
+            border-radius: 8px; padding: 7px 11px; font-size: 12.5px; color: var(--ink-2); width: 100%; }
   .sysbtn .dot { background: var(--good); }
   .sysbtn[data-level="warn"] .dot { background: var(--caution); }
   .sysbtn[data-level="bad"] { border-color: #fecaca; color: #991b1b; } .sysbtn[data-level="bad"] .dot { background: var(--bad); }
   .spacer { flex: 1; }
-  .pill { font-size: 11.5px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
-  .pill.demo { color: var(--accent); border-color: #99f6e4; background: var(--accent-soft); }
-  .run { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+  .pill { font-size: 11.5px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); background: var(--bg); text-align: center; }
+  .pill.demo { color: var(--accent); border-color: #bfdbfe; background: var(--accent-soft); }
+  .run { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 600; width: 100%; }
   .run:disabled { display: none; }
   .run:disabled { background: var(--faint); cursor: default; }
 
-  main { max-width: 1120px; margin: 0 auto; padding: 40px 32px 80px; }
-  body.dd-wide main { max-width: 1440px; padding-top: 24px; }
+  main { margin-left: 244px; max-width: calc(100vw - 244px); padding: 32px 36px 80px; }
+  body.dd-wide main { max-width: calc(100vw - 244px); padding-top: 24px; }
+  @media (max-width: 900px) {
+    .bar { position: sticky; width: 100%; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .bar-in { flex-direction: row; flex-wrap: wrap; height: auto; padding: 10px 16px; }
+    nav { flex-direction: row; flex-wrap: wrap; }
+    nav > button, .more > button { width: auto; }
+    .menu, .pop { left: 16px; top: auto; bottom: auto; }
+    main, body.dd-wide main { margin-left: 0; max-width: 100%; padding: 20px 16px 60px; }
+  }
   h1 { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin: 0; }
   .sub { margin-top: 6px; color: var(--muted); }
   .funnel { margin: 22px 0 30px; display: flex; flex-wrap: wrap; gap: 6px 0; color: var(--muted); font-size: 13px; }
@@ -243,7 +252,7 @@
 </head>
 <body>
 <div class="bar"><div class="bar-in">
-  <div class="brand"><i></i>Lead Engine <span>Sprinto</span></div>
+  <div class="brand"><i></i>Outbound Radar <span>Sprinto</span></div>
   <nav id="nav">
     <button data-v="top" class="on">Leads</button>
     <button data-v="pipeline">Pipeline<span class="fl-badge"></span></button>

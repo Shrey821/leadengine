@@ -1,10 +1,10 @@
 /* Demo day board (D109). Everything is scoped under .dd so it never touches the rest of the dashboard. */
 #v-demoday { max-width: none; }
-.dd { --dd-bg: #f3ecdf; --dd-card: #fffdf9; --dd-line: #e7dccb; --dd-ink: #1d1a16; --dd-muted: #6f675c;
-  --dd-faint: #9a9186; --dd-gold: #b8913f; --dd-gold-soft: #f6ecd6; --dd-tile: #f1e8d9;
-  background: var(--dd-bg); color: var(--dd-ink); border-radius: 18px; padding: 22px 22px 26px; margin: -8px -4px 0;
+.dd { --dd-bg: #eef3fb; --dd-card: #ffffff; --dd-line: #dbe4f3; --dd-ink: #0f172a; --dd-muted: #475569;
+  --dd-faint: #94a3b8; --dd-gold: #2563eb; --dd-gold-soft: #eff6ff; --dd-tile: #f1f5f9;
+  background: var(--dd-bg); color: var(--dd-ink); border-radius: 18px; padding: 22px 22px 26px; margin: -4px 0 0;
   font-size: 13px; }
-.dd a { color: #2f5fa8; }
+.dd a { color: #2563eb; }
 .dd-head { display: flex; align-items: flex-start; gap: 16px; }
 .dd-head h2 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
 .dd-head .who { color: var(--dd-muted); margin-top: 4px; font-size: 12.5px; }
