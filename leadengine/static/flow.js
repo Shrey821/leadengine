@@ -145,14 +145,7 @@
         <span class="small muted">${s.status === "ok" ? "ok" : s.status === "open" && s.open_until ? "paused until " + when(s.open_until) : esc(s.label || s.status)}</span>
         ${s.needs_reconnect ? `<button class="btn" data-flreauth="${esc(s.service)}">Reconnect</button>` : ""}</div>`; }).join("")
       + (h.crm_warnings.length ? `<div class="warn" title="${esc(h.crm_warnings.map(w => w.last_error).join("\n"))}">CRM sync: ${h.crm_warnings.length} failing</div>` : "");
-    if (auto) auto.innerHTML = `<div class="pop-row"><span>Global pause <span class="small faint">stops all email and booking</span></span>
-        <button class="ap danger${gp ? " on" : ""}" data-flpause="${gp ? 1 : 0}"><i></i><span>${gp ? "ON" : "off"}</span></button></div>
-      <div class="pop-h">Autopilot after the first email</div>
-      ${h.scopes.map(sc => {
-        const locked = sc === "conversation_replies" && !h.autopilot[sc] && !h.conversation_unlock.unlocked;
-        return `<div class="pop-row"><span>${esc(SCOPE_LABEL[sc] || sc)}${locked ? ` <span class="small faint" title="${esc(h.conversation_unlock.reason)}">locked</span>` : ""}</span>
-          <button class="ap${h.autopilot[sc] ? " on" : ""}${locked ? " locked" : ""}" data-flscope="${esc(sc)}" data-on="${h.autopilot[sc] ? 1 : 0}"
-            title="${locked ? esc(h.conversation_unlock.reason) : "Autopilot for " + human(sc)}"><i></i><span>${h.autopilot[sc] ? "on" : "off"}</span></button></div>`; }).join("")}`;
+    if (auto) auto.innerHTML = "";
   }
   setInterval(() => document.querySelectorAll("[data-flcount]").forEach(el => el.textContent = countdown(el.dataset.flcount)), 1000);
 
